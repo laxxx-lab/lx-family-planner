@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseICSContent, exportEventsToICSContent } from '../src/utils/icsUtils.js';
 import { expandCalendarEventSeries } from '../shared/calendarRecurrence.js';
-import { previewCalendarImport, calendarImportGroups, newCalendarImportId } from '../shared/icsImport.js';
+import { previewCalendarImport, calendarImportGroups, newCalendarImportId, isLegacyCalendarImport } from '../shared/icsImport.js';
+import { parseICalendar } from '../shared/icsCalendar.js';
 
 const birthday = `BEGIN:VCALENDAR
 VERSION:2.0
@@ -20,6 +21,18 @@ DESCRIPTION:Geburtstag
 END:VALARM
 END:VEVENT
 END:VCALENDAR`;
+
+test('only old local ICS file occurrences are eligible for manual cleanup', () => {
+  const [event] = parseICalendar(birthday, { maxEvents: 1000 });
+  const old = { ...event, category: 'Importiert', memberId: 'all', id: 'ics-1790000000000-12-abcd' };
+  assert.equal(isLegacyCalendarImport(old), true);
+  for (const change of [
+    { id: 'event-1' }, { category: 'Privat' }, { uid: '' }, { occurrenceKey: '' },
+    { readOnly: true }, { importBatchId: 'batch' }, { icsSource: birthday },
+    { subscriptionId: 'sub' }, { sharedEventId: 'share' }, { syncProvider: 'caldav' },
+    { nextcloudHref: '/remote.ics' }, { nextcloudManaged: true }, { syncManaged: true }
+  ]) assert.equal(isLegacyCalendarImport({ ...old, ...change }), false);
+});
 
 test('an HTTP LAN installation can generate a retry-safe import ID without randomUUID', () => {
   const provider = { getRandomValues: globalThis.crypto.getRandomValues.bind(globalThis.crypto) };

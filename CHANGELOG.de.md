@@ -4,6 +4,12 @@ Alle wichtigen Änderungen am LX Family Planner werden hier festgehalten.
 
 ## [Unveröffentlicht]
 
+## [1.22.3] – 2027-01-01
+
+- Der Bring!-Schnelleinkauf nutzt die gewählte Sprache. Lokale Kataloge decken alle acht Sprachen ab, wenn Bring! keinen passenden Katalog liefert (#51).
+- Der Rezeptimport erkennt kodierte Brüche. Der Kochmodus rechnet einfache und gemischte Brüche sowie Mengenbereiche um. Packungsgrößen bleiben erhalten. Danke an @LeanoJ für #39.
+- Erwachsene können ältere lokale ICS-Importe prüfen und ausgewählte Termine in den Papierkorb verschieben. Auch nach 250 Einträgen lassen sich weitere laden (#47).
+
 ## [1.22.2] – 2026-11-05
 
 - Volltextsuche im Kalender über Titel, Ort und Notizen. Mehrere Suchbegriffe werden gemeinsam berücksichtigt; passende vergangene Termine bleiben auffindbar, ohne die normale Kalenderansicht zu verändern.

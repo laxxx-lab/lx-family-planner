@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   CalendarDays,
   CheckSquare,
@@ -39,16 +39,19 @@ function recordTitle(record) {
 export default function RecycleBinSettings() {
   const { t, i18n } = useTranslation('adminCloud');
   const [records, setRecords] = useState([]);
+  const [nextCursor, setNextCursor] = useState(null);
   const [retentionDays, setRetentionDays] = useState(30);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (cursor = null) => {
     setLoading(true);
     try {
-      const data = await plannerApiRequest('/api/recycle-bin');
-      setRecords(Array.isArray(data.records) ? data.records : []);
+      const suffix = cursor ? '?cursor=' + encodeURIComponent(cursor) : '';
+      const data = await plannerApiRequest('/api/recycle-bin' + suffix);
+      setRecords(previous => cursor ? [...previous, ...data.records] : data.records);
+      setNextCursor(data.nextCursor || null);
       setRetentionDays(Number(data.retentionDays) || 30);
       setError('');
     } catch (loadError) {
@@ -61,11 +64,6 @@ export default function RecycleBinSettings() {
   useEffect(() => {
     void load();
   }, [load]);
-
-  const sortedRecords = useMemo(
-    () => [...records].sort((left, right) => right.deletedAt - left.deletedAt),
-    [records]
-  );
 
   const restore = async entry => {
     setBusy(`restore-${entry.id}`);
@@ -108,7 +106,7 @@ export default function RecycleBinSettings() {
         <button
           type="button"
           className="btn-secondary recycle-bin-refresh"
-          onClick={load}
+          onClick={() => load()}
           disabled={loading || Boolean(busy)}
           aria-label={t('recycleBin.refresh')}
         >
@@ -123,9 +121,9 @@ export default function RecycleBinSettings() {
 
       {error && <p className="database-backup-error">{error}</p>}
 
-      {loading ? (
+      {loading && !records.length ? (
         <p className="recycle-bin-loading"><RefreshCw size={17} className="spin" /> {t('recycleBin.loading')}</p>
-      ) : !sortedRecords.length ? (
+      ) : !records.length && !nextCursor ? (
         <div className="recycle-bin-empty">
           <Trash2 size={24} />
           <div>
@@ -135,15 +133,15 @@ export default function RecycleBinSettings() {
         </div>
       ) : (
         <div className="recycle-bin-list">
-          {sortedRecords.map(entry => {
+          {records.map(entry => {
             const meta = TYPE_META[entry.type] || { icon: Trash2, label: 'entry' };
             const Icon = meta.icon;
-            const disabled = Boolean(busy);
+            const disabled = loading || Boolean(busy);
             return (
               <article key={entry.id} className="recycle-bin-record">
                 <span className="recycle-bin-record-icon"><Icon size={18} /></span>
                 <div className="recycle-bin-record-copy">
-                  <strong>{recordTitle(entry.record)}</strong>
+                  <strong>{recordTitle(entry.record)}{entry.type === 'events' && entry.record?.date ? ' · ' + entry.record.date : ''}</strong>
                   <small>
                     {t(`recycleBin.types.${meta.label}`)} · {t('recycleBin.deletedAt', {
                       date: new Date(entry.deletedAt).toLocaleString(i18n.language)
@@ -179,6 +177,10 @@ export default function RecycleBinSettings() {
               </article>
             );
           })}
+          {nextCursor && <button type="button" className="btn-secondary"
+            disabled={loading || Boolean(busy)} onClick={() => load(nextCursor)}>
+            {t(loading ? 'recycleBin.loading' : 'recycleBin.more')}
+          </button>}
         </div>
       )}
     </section>

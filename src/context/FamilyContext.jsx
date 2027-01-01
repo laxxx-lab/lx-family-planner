@@ -8,7 +8,7 @@ import React, {
   useState
 } from 'react';
 import { exportEventsToICS } from '../utils/icsUtils';
-import { calendarImportGroups } from '../../shared/icsImport.js';
+import { calendarImportGroups, isLegacyCalendarImport, legacyImportPreview } from '../../shared/icsImport.js';
 import {
   canManageFamily,
   isPetProfile,
@@ -179,11 +179,6 @@ export function FamilyProvider({ children }) {
   const [homeAssistantLoading, setHomeAssistantLoading] = useState(false);
   const [webPush, setWebPush] = useState(initialWebPushState);
   const [nativePush, setNativePush] = useState(initialNativePushState);
-  const [bringCatalog, setBringCatalog] = useState({
-    sections: [],
-    total: 0,
-    source: 'loading'
-  });
   const [theme, setThemeState] = useState(
     () => localStorage.getItem('lx_theme') || 'light'
   );
@@ -1680,6 +1675,17 @@ export function FamilyProvider({ children }) {
         return data;
   }), [activeHouseholdState, refreshBootstrap, showToast, withActionError]);
 
+  const legacyImports = useMemo(() => resources.events
+    .filter(isLegacyCalendarImport).map(legacyImportPreview), [resources.events]);
+
+  const archiveLegacyImports = useCallback(selection => withActionError(async () => {
+    const data = await apiRequest('/api/calendar/imports/legacy/archive', {
+      method: 'POST', body: JSON.stringify({ selection })
+    });
+    await refreshBootstrap({ silent: true });
+    return data;
+  }), [refreshBootstrap, withActionError]);
+
   const removeCalendarImport = useCallback(batchId => withActionError(async () => {
     const data = await apiRequest(`/api/calendar/imports/${encodeURIComponent(batchId)}`, { method: 'DELETE' });
     await refreshBootstrap({ silent: true });
@@ -2421,14 +2427,12 @@ export function FamilyProvider({ children }) {
       body: JSON.stringify({ email, password })
     }), []);
 
-  const fetchBringCatalog = useCallback(async ({ force = false } = {}) => {
-    if (!force && bringCatalog.total > 0) return bringCatalog;
-    return withActionError(async () => {
-      const data = await apiRequest('/api/integrations/bring/catalog');
-      setBringCatalog(data.catalog);
-      return data.catalog;
-    }, i18n.t('context:errors.bringCatalogLoadFailed'));
-  }, [bringCatalog, withActionError]);
+  const fetchBringCatalog = useCallback(language => withActionError(async () => {
+    const data = await apiRequest('/api/integrations/bring/catalog', {
+      headers: { 'X-LX-Language': language }
+    });
+    return data.catalog;
+  }, i18n.t('context:errors.bringCatalogLoadFailed')), [withActionError]);
 
   const completeBringConnection = useCallback(async payload => {
     const data = await apiRequest('/api/integrations/bring/connect', {
@@ -3541,7 +3545,6 @@ export function FamilyProvider({ children }) {
     setActiveMemberId: selectMemberProfile,
     activeMember,
     bringCredentials,
-    bringCatalog,
     connectBringLogin,
     completeBringConnection,
     disconnectBring,
@@ -3624,6 +3627,8 @@ export function FamilyProvider({ children }) {
     deleteEvent,
     importICS,
     calendarImports: calendarImportGroups(resources.events),
+    legacyImports,
+    archiveLegacyImports,
     removeCalendarImport,
     exportICS,
     meals: resources.meals,

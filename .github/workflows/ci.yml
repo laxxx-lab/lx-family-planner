@@ -37,7 +37,8 @@ jobs:
 
   browser:
     name: Browser-Check
-    runs-on: ubuntu-latest
+    # The locked Playwright version has Chromium builds for Ubuntu 24.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
 
     steps:

@@ -1,3 +1,4 @@
+import { APP_LOCALES } from '../shared/appLocales.js';
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
@@ -16,7 +17,7 @@ import BringApi from 'bring-shopping';
 import webPush from 'web-push';
 import { parseICalendar } from '../shared/icsCalendar.js';
 import { previewCalendarImport } from '../shared/icsImport.js';
-import { archiveCalendarImport } from './database.js';
+import { archiveCalendarImport, archiveLegacyCalendarImports } from './database.js';
 import { eventAudienceIds } from '../shared/calendarAudience.js';
 import { parseCustomThemeCss } from '../shared/customThemeCss.js';
 import {
@@ -300,16 +301,7 @@ const translate = (key, vars = {}) => {
     requestLanguageContext.getStore()?.language || APP_LANGUAGE;
   return (appTranslators[language] || appTranslators[APP_LANGUAGE])(key, vars);
 };
-const APP_LOCALE = {
-  de: 'de-DE',
-  en: 'en-GB',
-  fr: 'fr-FR',
-  es: 'es-ES',
-  it: 'it-IT',
-  nl: 'nl-NL',
-  pl: 'pl-PL',
-  zh: 'zh-CN'
-}[APP_LANGUAGE] || 'de-DE';
+const APP_LOCALE = APP_LOCALES[APP_LANGUAGE];
 const REGISTRATION_MODE = (() => {
   const configured = String(
     process.env.REGISTRATION_MODE || 'first-family'
@@ -7990,10 +7982,15 @@ export function createApp() {
   });
 
   app.get('/api/recycle-bin', requireAuth, requireAdult, (req, res) => {
+    const raw = req.query.cursor;
+    const cursor = typeof raw === 'string' && /^(\d{1,15}):(.{1,512})$/.exec(raw);
+    if (raw !== undefined && !cursor) {
+      return res.status(400).json({ success: false, error: translate('errors.entryNotFound') });
+    }
     res.json({
       success: true,
       retentionDays: 30,
-      records: listRecycledRecords(req.session.familyId)
+      ...listRecycledRecords(req.session.familyId, cursor ? { time: Number(cursor[1]), id: cursor[2] } : null)
     });
   });
 
@@ -8407,6 +8404,20 @@ export function createApp() {
     publishFamilyChange(req.session.familyId, 'events');
     queueNextcloudEventSync(req.session.familyId);
     res.status(201).json({ success: true, records: saved, warnings: preview.warnings, version: getFamilyVersion(req.session.familyId) });
+  });
+
+  app.post('/api/calendar/imports/legacy/archive', requireAuth, requireAdult, (req, res) => {
+    const selection = req.body?.selection;
+    if (!Array.isArray(selection) || !selection.length || selection.length > 2000) {
+      return res.status(400).json({ success: false, error: translate('errors.calendarImportInvalid') });
+    }
+    const count = archiveLegacyCalendarImports(req.session.familyId, selection, req.session.memberId);
+    if (count === null) {
+      return res.status(409).json({ success: false, error: translate('errors.calendarImportInvalid') });
+    }
+    publishFamilyChange(req.session.familyId, 'events');
+    queueNextcloudEventSync(req.session.familyId);
+    res.json({ success: true, count, version: getFamilyVersion(req.session.familyId) });
   });
 
   app.delete('/api/calendar/imports/:batchId', requireAuth, requireAdult, (req, res) => {
@@ -11566,8 +11577,10 @@ export function createApp() {
   );
 
   app.get('/api/integrations/bring/catalog', requireAuth, async (_req, res) => {
-    const catalog = await loadBringCatalog(APP_LOCALE);
-    res.set('Cache-Control', 'private, max-age=21600');
+    const language = requestLanguageContext.getStore()?.language || APP_LANGUAGE;
+    const catalog = await loadBringCatalog(APP_LOCALES[language]);
+    res.vary('X-LX-Language').vary('Accept-Language');
+    res.set('Cache-Control', 'private, no-store');
     res.json({ success: true, catalog });
   });
 

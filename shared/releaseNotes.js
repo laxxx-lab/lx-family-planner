@@ -1,4 +1,191 @@
 const RELEASE_NOTES = {
+  '1.22.3': {
+    version: "1.22.3",
+    eyebrow: "Einkauf, Rezepte und Kalender",
+    title: "In deiner Sprache einkaufen",
+    intro: "Mehr Kontrolle über Zutaten und alte Termine.",
+    highlights: [
+      {
+        id: "bring-catalog",
+        title: "Bring!-Katalog",
+        description: "Produkte und Kategorien folgen deiner Sprache, auch im Ersatzkatalog."
+      },
+      {
+        id: "recipe-quantities",
+        title: "Genauere Mengen",
+        description: "Der Kochmodus rechnet Brüche und Mengenbereiche um. Packungsgrößen bleiben gleich."
+      },
+      {
+        id: "calendar-cleanup",
+        title: "Alte ICS-Importe",
+        description: "Prüfe erkannte Termine und verschiebe nur die Auswahl in den Papierkorb. Weitere Einträge lassen sich nachladen."
+      }
+    ],
+    closing: "Nichts wird automatisch gelöscht. Im Papierkorb kannst du Einträge 30 Tage lang zurückholen.",
+    localizations: {
+      en: {
+        eyebrow: "Shopping, recipes and calendars",
+        title: "Shop in your language",
+        intro: "More control over ingredients and old events.",
+        highlights: [
+          {
+            id: "bring-catalog",
+            title: "Bring! catalogue",
+            description: "Products and categories follow your language, even in the fallback catalogue."
+          },
+          {
+            id: "recipe-quantities",
+            title: "Accurate quantities",
+            description: "Cooking mode scales fractions and ranges while preserving package sizes."
+          },
+          {
+            id: "calendar-cleanup",
+            title: "Older ICS imports",
+            description: "Review detected events and move only your selection to the trash. Load more entries as needed."
+          }
+        ],
+        closing: "Nothing is removed automatically. Restore items from the trash within 30 days."
+      },
+      es: {
+        eyebrow: "Compras, recetas y calendario",
+        title: "Compra en tu idioma",
+        intro: "Más control sobre ingredientes y eventos antiguos.",
+        highlights: [
+          {
+            id: "bring-catalog",
+            title: "Catálogo de Bring!",
+            description: "Los productos y las categorías usan tu idioma, incluso en el catálogo local."
+          },
+          {
+            id: "recipe-quantities",
+            title: "Cantidades precisas",
+            description: "El modo cocina ajusta fracciones e intervalos sin cambiar el tamaño de los envases."
+          },
+          {
+            id: "calendar-cleanup",
+            title: "Importaciones ICS antiguas",
+            description: "Revisa los eventos y mueve solo los seleccionados a la papelera. Puedes cargar más elementos."
+          }
+        ],
+        closing: "No se elimina nada automáticamente. Puedes restaurar los elementos durante 30 días."
+      },
+      fr: {
+        eyebrow: "Courses, recettes et calendrier",
+        title: "Faites vos courses dans votre langue",
+        intro: "Gardez la main sur les ingrédients et les anciens événements.",
+        highlights: [
+          {
+            id: "bring-catalog",
+            title: "Catalogue Bring!",
+            description: "Produits et catégories suivent votre langue, même dans le catalogue local."
+          },
+          {
+            id: "recipe-quantities",
+            title: "Quantités précises",
+            description: "Le mode cuisine adapte les fractions et les intervalles en conservant la taille des emballages."
+          },
+          {
+            id: "calendar-cleanup",
+            title: "Anciens imports ICS",
+            description: "Vérifiez les événements et déplacez votre sélection vers la corbeille. Affichez plus d’éléments si besoin."
+          }
+        ],
+        closing: "Aucune suppression automatique. Vous pouvez restaurer les éléments pendant 30 jours."
+      },
+      it: {
+        eyebrow: "Spesa, ricette e calendario",
+        title: "Fai la spesa nella tua lingua",
+        intro: "Controlla ingredienti e vecchi eventi.",
+        highlights: [
+          {
+            id: "bring-catalog",
+            title: "Catalogo Bring!",
+            description: "Prodotti e categorie usano la tua lingua anche nel catalogo locale."
+          },
+          {
+            id: "recipe-quantities",
+            title: "Quantità precise",
+            description: "La modalità cucina adatta frazioni e intervalli senza cambiare il formato delle confezioni."
+          },
+          {
+            id: "calendar-cleanup",
+            title: "Vecchie importazioni ICS",
+            description: "Controlla gli eventi e sposta nel cestino solo quelli selezionati. Puoi caricare altre voci."
+          }
+        ],
+        closing: "Nessuna eliminazione automatica. Puoi ripristinare le voci per 30 giorni."
+      },
+      nl: {
+        eyebrow: "Boodschappen, recepten en agenda",
+        title: "Winkelen in je eigen taal",
+        intro: "Meer controle over ingrediënten en oude afspraken.",
+        highlights: [
+          {
+            id: "bring-catalog",
+            title: "Bring!-catalogus",
+            description: "Producten en categorieën volgen je taal, ook in de lokale catalogus."
+          },
+          {
+            id: "recipe-quantities",
+            title: "Nauwkeurige hoeveelheden",
+            description: "De kookmodus rekent breuken en bereiken om en behoudt de verpakkingsgrootte."
+          },
+          {
+            id: "calendar-cleanup",
+            title: "Oudere ICS-importen",
+            description: "Controleer afspraken en verplaats je selectie naar de prullenbak. Laad zo nodig meer items."
+          }
+        ],
+        closing: "Er wordt niets automatisch verwijderd. Je kunt items 30 dagen lang herstellen."
+      },
+      pl: {
+        eyebrow: "Zakupy, przepisy i kalendarz",
+        title: "Rób zakupy w swoim języku",
+        intro: "Większa kontrola nad składnikami i dawnymi wydarzeniami.",
+        highlights: [
+          {
+            id: "bring-catalog",
+            title: "Katalog Bring!",
+            description: "Produkty i kategorie są w Twoim języku, także w katalogu lokalnym."
+          },
+          {
+            id: "recipe-quantities",
+            title: "Dokładne ilości",
+            description: "Tryb gotowania przelicza ułamki i zakresy bez zmiany wielkości opakowań."
+          },
+          {
+            id: "calendar-cleanup",
+            title: "Starsze importy ICS",
+            description: "Sprawdź wydarzenia i przenieś wybrane do kosza. Możesz wczytać więcej wpisów."
+          }
+        ],
+        closing: "Nic nie jest usuwane automatycznie. Wpisy można przywrócić przez 30 dni."
+      },
+      zh: {
+        eyebrow: "购物、食谱和日历",
+        title: "用你的语言购物",
+        intro: "更方便地管理食材用量和以往的日程。",
+        highlights: [
+          {
+            id: "bring-catalog",
+            title: "Bring! 商品目录",
+            description: "商品和分类使用你选择的语言，本地目录也一样。"
+          },
+          {
+            id: "recipe-quantities",
+            title: "更准确的用量",
+            description: "烹饪模式可换算分数和用量范围，包装规格保持不变。"
+          },
+          {
+            id: "calendar-cleanup",
+            title: "旧版 ICS 导入",
+            description: "检查识别出的日程，仅将所选日程移至回收站。可加载更多条目。"
+          }
+        ],
+        closing: "不会自动移除任何日程。移至回收站后可在 30 天内恢复。"
+      }
+    }
+  },
   '1.22.2': {
     version: '1.22.2',
     eyebrow: 'Kalender schneller durchsuchen',

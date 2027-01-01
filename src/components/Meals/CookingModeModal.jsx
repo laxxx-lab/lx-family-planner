@@ -1,3 +1,4 @@
+import { scaleIngredientQuantity } from '../../../shared/recipeQuantities.js';
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFamily } from '../../context/FamilyContext';
@@ -35,21 +36,11 @@ export default function CookingModeModal({ recipe, onClose }) {
   // Scale ingredient quantities based on portion multiplier
   const portionMultiplier = portions / (basePortions || 1);
 
-  const scaleIngredientStr = (ingStr) => {
-    if (typeof ingStr !== 'string') return String(ingStr || '');
-    return ingStr.replace(/(\d+(?:[.,]\d+)?)/g, (match) => {
-      const num = parseFloat(match.replace(',', '.'));
-      if (isNaN(num)) return match;
-      const scaled = Math.round(num * portionMultiplier * 10) / 10;
-      return scaled.toString().replace('.', ',');
-    });
-  };
-
   const rawIngredients = Array.isArray(recipe.ingredients)
     ? recipe.ingredients
     : typeof recipe.ingredients === 'string' ? recipe.ingredients.split('\n') : [];
 
-  const scaledIngredients = rawIngredients.map(ing => scaleIngredientStr(ing));
+  const scaledIngredients = rawIngredients.map(ing => scaleIngredientQuantity(ing, portionMultiplier));
 
   // Timer Effect
   useEffect(() => {

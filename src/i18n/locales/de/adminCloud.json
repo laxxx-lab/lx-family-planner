@@ -217,6 +217,7 @@
     }
   },
   "recycleBin": {
+    "more": "Weitere Einträge laden",
     "kicker": "30 Tage · geschützt",
     "title": "Papierkorb",
     "intro": "Gelöschte Termine, Aufgaben und weitere Einträge bleiben {{days}} Tage hier und können einzeln zurückgeholt werden.",

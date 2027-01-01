@@ -1,3 +1,4 @@
+import { scaleIngredientQuantity } from '../shared/recipeQuantities.js';
 import { isIP } from 'node:net';
 import * as cheerio from 'cheerio';
 import { parseInstructionSteps } from '../shared/recipeInstructions.js';
@@ -520,12 +521,23 @@ function structuredText(value, maxLength = 240) {
   return cleanText([amount, unit, name].filter(Boolean).join(' '), '', maxLength);
 }
 
+// Decode HTML entities from JSON-LD before quantity parsing.
+// Convert leading Unicode fractions to decimals for LX's portion scaler.
+function normalizeImportedIngredient(value) {
+  const decoded = cheerio.load(
+    String(value).replace(/</g, '&lt;').replace(/>/g, '&gt;'),
+    null,
+    false
+  ).text().replace(/\s+/g, ' ').trim();
+  return scaleIngredientQuantity(decoded);
+}
+
 function ingredientList(value) {
   const values = Array.isArray(value) ? value : [value];
   return values
     .flatMap(entry => {
       if (entry?.itemListElement) return ingredientList(entry.itemListElement);
-      return structuredText(entry, 280);
+      return normalizeImportedIngredient(structuredText(entry, 280));
     })
     .filter(Boolean);
 }
