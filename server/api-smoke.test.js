@@ -586,6 +586,25 @@ test('family flow stays isolated, authorized and internally consistent', async (
   const [adult, childOne, childTwo, secondAdult, pet] =
     registration.body.members;
 
+  const { default: BringApi } = await import('bring-shopping');
+  const originalCatalog = BringApi.prototype.loadCatalog;
+  try {
+    BringApi.prototype.loadCatalog = async language => ({
+      language, catalog: { sections: [{ name: 'Lácteos', items: [{ itemId: 'Eier', name: 'Huevos' }] }] }
+    });
+    const spanish = await request('/api/integrations/bring/catalog', {
+      headers: { ...authenticatedHeaders, 'X-LX-Language': 'es', 'Accept-Language': 'de' }
+    });
+    assert.equal(spanish.body.catalog.locale, 'es-ES');
+    assert.match(spanish.response.headers.get('vary'), /X-LX-Language/i);
+    const english = await request('/api/integrations/bring/catalog', {
+      headers: { ...authenticatedHeaders, 'Accept-Language': 'en-US' }
+    });
+    assert.equal(english.body.catalog.locale, 'en-GB');
+  } finally {
+    BringApi.prototype.loadCatalog = originalCatalog;
+  }
+
   const bootstrap = await request('/api/bootstrap', {
     headers: authenticatedHeaders
   });

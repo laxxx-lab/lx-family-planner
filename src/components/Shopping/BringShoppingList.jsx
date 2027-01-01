@@ -24,28 +24,15 @@ import {
   shoppingItemIcon
 } from '../../../shared/shoppingItemIcons.js';
 
-const POPULAR_NAMES = [
-  ['Eier', 'Eggs'],
-  ['Milch', 'Milk'],
-  ['Butter', 'Butter'],
-  ['Käse', 'Cheese'],
-  ['Joghurt', 'Yoghurt'],
-  ['Brötchen', 'Bread roll'],
-  ['Brot', 'Bread'],
-  ['Bananen', 'Bananas'],
-  ['Äpfel', 'Apples'],
-  ['Tomaten', 'Tomatoes'],
-  ['Gurken', 'Cucumber'],
-  ['Kartoffeln', 'Potatoes'],
-  ['Lauch', 'Leek'],
-  ['Nudeln', 'Pasta'],
-  ['Reis', 'Rice'],
-  ['Mineralwasser', 'Water'],
-  ['Kaffee', 'Coffee'],
-  ['Nougatcreme', 'Nougat cream'],
-  ['Toilettenpapier', 'Toilet paper'],
-  ['Spülmittel', 'Washing-up liquid']
+// Bring uses German product IDs across languages, even for translated labels.
+const POPULAR_IDS = [
+  'Eier', 'Milch', 'Butter', 'Käse', 'Joghurt', 'Semmel', 'Brötchen', 'Brot',
+  'Bananen', 'Äpfel', 'Tomaten', 'Gurke', 'Gurken', 'Kartoffeln', 'Lauch',
+  'Nudeln', 'Reis', 'Wasser', 'Mineralwasser', 'Kaffee', 'Nougatcreme',
+  'WC-Papier', 'Toilettenpapier', 'Spülmittel'
 ];
+const EMPTY_CATALOG = { sections: [], total: 0, source: 'loading' };
+const NO_FAVORITES = [];
 
 const PERSONAL_FAVORITES = {
   de: [
@@ -115,16 +102,16 @@ function rankMatch(item, query) {
 
 export default function BringShoppingList() {
   const { t, i18n } = useTranslation('shopping');
-  const personalFavorites = i18n.language?.startsWith('en')
-    ? PERSONAL_FAVORITES.en
-    : PERSONAL_FAVORITES.de;
+  const language = i18n.language.slice(0, 2);
+  const personalFavorites = PERSONAL_FAVORITES[language] || NO_FAVORITES;
+  const [catalog, setCatalog] = useState(null);
+  const bringCatalog = catalog?.locale?.startsWith(language) ? catalog : EMPTY_CATALOG;
   const {
     shoppingItems,
     toggleShoppingSelected,
     toggleShoppingInCart,
     addShoppingItem,
     bringCredentials,
-    bringCatalog,
     fetchBringCatalog,
     setIsBringModalOpen,
     fetchBringLiveItems
@@ -138,8 +125,13 @@ export default function BringShoppingList() {
   const [showRecent, setShowRecent] = useState(false);
 
   useEffect(() => {
-    fetchBringCatalog();
-  }, [fetchBringCatalog]);
+    let current = true;
+    setActiveSection('popular');
+    fetchBringCatalog(language).then(result => {
+      if (current) setCatalog(result);
+    });
+    return () => { current = false; };
+  }, [fetchBringCatalog, language]);
 
   const catalogItems = useMemo(
     () =>
@@ -177,18 +169,10 @@ export default function BringShoppingList() {
   );
 
   const popularItems = useMemo(() => {
-    const byName = new Map(
-      allChoices.map(item => [normalizeSearch(item.name), item])
-    );
-    return uniqueByName([
-      ...POPULAR_NAMES
-        .map(names =>
-          names.map(name => byName.get(normalizeSearch(name))).find(Boolean)
-        )
-        .filter(Boolean),
-      ...personalFavorites
-    ]);
-  }, [allChoices, personalFavorites]);
+    const byId = new Map(catalogItems.map(item => [item.id, item]));
+    const popular = POPULAR_IDS.map(id => byId.get(id)).filter(Boolean);
+    return uniqueByName([...(popular.length ? popular : catalogItems.slice(0, 20)), ...personalFavorites]);
+  }, [catalogItems, personalFavorites]);
 
   const visibleCatalog = useMemo(() => {
     const normalizedQuery = normalizeSearch(query);
@@ -198,7 +182,7 @@ export default function BringShoppingList() {
         .sort(
           (left, right) =>
             rankMatch(left, normalizedQuery) - rankMatch(right, normalizedQuery) ||
-            left.name.localeCompare(right.name, 'de-DE')
+            left.name.localeCompare(right.name, language)
         )
         .slice(0, 60);
     }
@@ -206,7 +190,7 @@ export default function BringShoppingList() {
     return allChoices
       .filter(item => item.sectionId === activeSection)
       .slice(0, 80);
-  }, [activeSection, allChoices, popularItems, query]);
+  }, [activeSection, allChoices, popularItems, query, language]);
 
   const activeItems = shoppingItems.filter(
     item => item.isSelected && !item.inCart
@@ -233,7 +217,7 @@ export default function BringShoppingList() {
       } else if (!existing || !existing.isSelected) {
         result = await addShoppingItem({
           name: cleanName,
-          category: item.category || 'Eigene Artikel',
+          category: item.category || t('catalog.customCategory'),
           icon: item.icon || '🛒',
           quantity: quantity.trim() || '1x'
         });
@@ -261,7 +245,7 @@ export default function BringShoppingList() {
       exactMatch || {
         id: `custom-${normalizeSearch(cleanName)}`,
         name: cleanName,
-        category: currentSection?.name || 'Eigene Artikel',
+        category: currentSection?.name || t('catalog.customCategory'),
           icon: shoppingItemIcon(cleanName, currentSection?.icon || '🛒')
       }
     );

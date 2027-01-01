@@ -1,3 +1,4 @@
+import { APP_LOCALES } from '../shared/appLocales.js';
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
@@ -300,16 +301,7 @@ const translate = (key, vars = {}) => {
     requestLanguageContext.getStore()?.language || APP_LANGUAGE;
   return (appTranslators[language] || appTranslators[APP_LANGUAGE])(key, vars);
 };
-const APP_LOCALE = {
-  de: 'de-DE',
-  en: 'en-GB',
-  fr: 'fr-FR',
-  es: 'es-ES',
-  it: 'it-IT',
-  nl: 'nl-NL',
-  pl: 'pl-PL',
-  zh: 'zh-CN'
-}[APP_LANGUAGE] || 'de-DE';
+const APP_LOCALE = APP_LOCALES[APP_LANGUAGE];
 const REGISTRATION_MODE = (() => {
   const configured = String(
     process.env.REGISTRATION_MODE || 'first-family'
@@ -11566,8 +11558,10 @@ export function createApp() {
   );
 
   app.get('/api/integrations/bring/catalog', requireAuth, async (_req, res) => {
-    const catalog = await loadBringCatalog(APP_LOCALE);
-    res.set('Cache-Control', 'private, max-age=21600');
+    const language = requestLanguageContext.getStore()?.language || APP_LANGUAGE;
+    const catalog = await loadBringCatalog(APP_LOCALES[language]);
+    res.vary('X-LX-Language').vary('Accept-Language');
+    res.set('Cache-Control', 'private, no-store');
     res.json({ success: true, catalog });
   });
 

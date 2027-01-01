@@ -179,11 +179,6 @@ export function FamilyProvider({ children }) {
   const [homeAssistantLoading, setHomeAssistantLoading] = useState(false);
   const [webPush, setWebPush] = useState(initialWebPushState);
   const [nativePush, setNativePush] = useState(initialNativePushState);
-  const [bringCatalog, setBringCatalog] = useState({
-    sections: [],
-    total: 0,
-    source: 'loading'
-  });
   const [theme, setThemeState] = useState(
     () => localStorage.getItem('lx_theme') || 'light'
   );
@@ -2421,14 +2416,12 @@ export function FamilyProvider({ children }) {
       body: JSON.stringify({ email, password })
     }), []);
 
-  const fetchBringCatalog = useCallback(async ({ force = false } = {}) => {
-    if (!force && bringCatalog.total > 0) return bringCatalog;
-    return withActionError(async () => {
-      const data = await apiRequest('/api/integrations/bring/catalog');
-      setBringCatalog(data.catalog);
-      return data.catalog;
-    }, i18n.t('context:errors.bringCatalogLoadFailed'));
-  }, [bringCatalog, withActionError]);
+  const fetchBringCatalog = useCallback(language => withActionError(async () => {
+    const data = await apiRequest('/api/integrations/bring/catalog', {
+      headers: { 'X-LX-Language': language }
+    });
+    return data.catalog;
+  }, i18n.t('context:errors.bringCatalogLoadFailed')), [withActionError]);
 
   const completeBringConnection = useCallback(async payload => {
     const data = await apiRequest('/api/integrations/bring/connect', {
@@ -3541,7 +3534,6 @@ export function FamilyProvider({ children }) {
     setActiveMemberId: selectMemberProfile,
     activeMember,
     bringCredentials,
-    bringCatalog,
     connectBringLogin,
     completeBringConnection,
     disconnectBring,
