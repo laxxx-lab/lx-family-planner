@@ -1,3 +1,4 @@
+import { scaleIngredientQuantity } from '../shared/recipeQuantities.js';
 import { isIP } from 'node:net';
 import * as cheerio from 'cheerio';
 import { parseInstructionSteps } from '../shared/recipeInstructions.js';
@@ -520,7 +521,6 @@ function structuredText(value, maxLength = 240) {
   return cleanText([amount, unit, name].filter(Boolean).join(' '), '', maxLength);
 }
 
-
 // Decode HTML entities from JSON-LD before quantity parsing.
 // Convert leading Unicode fractions to decimals for LX's portion scaler.
 function normalizeImportedIngredient(value) {
@@ -529,19 +529,7 @@ function normalizeImportedIngredient(value) {
     null,
     false
   ).text().replace(/\s+/g, ' ').trim();
-  const fractions = {
-    '¼': 1/4, '½': 1/2, '¾': 3/4,
-    '⅐': 1/7, '⅑': 1/9, '⅒': 1/10,
-    '⅓': 1/3, '⅔': 2/3, '⅕': 1/5, '⅖': 2/5,
-    '⅗': 3/5, '⅘': 4/5, '⅙': 1/6, '⅚': 5/6,
-    '⅛': 1/8, '⅜': 3/8, '⅝': 5/8, '⅞': 7/8
-  };
-  return decoded.replace(
-    /^(\d+\s*)?([¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞])(?=\s|[a-zA-Zµμ]|$)/u,
-    (_match, whole, fraction) =>
-      String(Number(((whole ? Number(whole.trim()) : 0) + fractions[fraction]).toFixed(6)))
-        .replace('.', ',')
-  );
+  return scaleIngredientQuantity(decoded);
 }
 
 function ingredientList(value) {
