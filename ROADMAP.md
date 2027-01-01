@@ -12,60 +12,24 @@ possible household feature in the core app.
 - keep installation and safe updates predictable across Docker, Proxmox,
   Unraid and Umbrel.
 
-### In-flight fixes and improvements (from GitHub issues and Reddit feedback)
+## Delivered in 1.22.x
 
-The main bodies of issues #3 and #11 are complete (profile switching, Home
-Assistant, cloud error codes, ntfy, hideable modules, plain themes, custom CSS,
-adult profiles, shared tasks, recipe editing with Tandoor import, dynamic waste
-tile, and the read-only wall-display profile). This list captures only the
-**open follow-ups** from the comment threads, the new issue #15, and Reddit.
+- Android proxy sign-in works with Cosmos (#42, confirmed by the reporter). LX profile sign-in remains separate.
+- ICS previews, recurrence rules, exceptions, categories, alarms and reversible import groups shipped in 1.22.1 (#47). Navigation explains the five-favourite limit (#44).
+- Calendar search and reminder delivery fixes shipped in 1.22.2.
+- 1.22.3 adds localised Bring! catalogues (#51), recipe quantity fixes (#39), review of older local ICS imports and loading further trash entries.
+- Local events can be duplicated and repeated. The week view covers all 24 hours. Generic WebDAV file access is available separately from Nextcloud.
 
-Usability bugs to resolve first, with the highest-impact items listed:
-
-- "Today at a glance" counter showing every calendar event instead of just
-  today's events (#15).
-- Android back/gesture navigation closing the app instead of navigating back;
-  Capacitor hardware-back handling to respect in-app history (#15).
-- "My events" in "My area" starting mid-June instead of today, while the
-  tablet view already shows the correct day (#11 comment).
-- Events assigned to me labelled as "family event" instead of reflecting the
-  assignee (#15).
-- Rendering issues in the view/theme studio ("Ansichtsatelier") (#15).
-- Tab bar shifting horizontally between tabs and the last tab (e.g. Pinboard)
-  being clipped in browsers such as Firefox (#3 comment).
-- "Create family" dialog stalling after entering name and password (Reddit).
-
-Mobile, calendar and tablet improvements:
-
-- compact greeting widget and consistent layout across sub-views (#15);
-- bundle waste-collection pickups that fall on the same day into one entry,
-  and move the waste-calendar configuration into settings (#15);
-- colour-coded events in lists and overviews, not only in the calendar grid;
-- real week and month calendar views so free time slots become visible (#15);
-- consistent navigation: clicking a card opens it directly on web and mobile,
-  not only on mobile (#15);
-- flexible wall-tablet task list (4 / 8 / all) with scrollbar and
-  prioritisation/sort, replacing the fixed 4-item limit (#11 comment).
+The [earlier feedback list](https://github.com/laxxx-lab/lx-family-planner/blob/v1.22.2/ROADMAP.md) preserves the original reports for regression checks.
 
 ## Next
 
-- **Community follow-ups (#47, #44):** local ICS import preview, RFC recurrence and exception preservation, import-batch recycle-bin removal, and a visible favorites-limit explanation. Awaiting local owner testing; not released.
 - **Android push for self-hosters (#46):** evaluate runtime Firebase project configuration without rebuilding the official APK. Validate token lifecycle, server switching and isolated Firebase app instances before promising support.
 - **Cosmos proxy login polish (#42):** the reporter confirmed connectivity; investigate returning automatically to LX after successful proxy login without bypassing either authentication layer.
 
-- **Calendar quality release:** duplicate a local event as a starting point for
-  a similar one, add recurring locally-created events, then provide a genuine
-  time-based day/week view with durations and visible overlaps.
-  The week timeline now shows 00:00–24:00 in the normal page flow, so early
-  and late appointments are never hidden.
-- **Generic WebDAV Family Cloud:** an optional NAS/WebDAV mode alongside
-  Nextcloud for browsing folders, creating folders, upload, download, preview
-  and deletion. It will use an app password where supported. Nextcloud-only
-  functions such as account provisioning, quota display, browser embedding,
-  backups and two-way calendar sync remain separate. The isolated, tested
-  server-side DAV client now covers connection checks and file operations; the
-  encrypted integration storage, API routes and settings UI are the remaining
-  steps before this mode can be enabled for families.
+- Improve overlapping events and durations in day and week views.
+- Extend file-server compatibility checks for generic WebDAV.
+- Split large server and UI modules along feature boundaries, starting with independently tested functionality.
 - harden the new generic two-way CalDAV mode with a broader server
   compatibility matrix and guided calendar discovery;
 - calendar import from Google Calendar and iCloud accounts;
@@ -85,8 +49,7 @@ Mobile, calendar and tablet improvements:
   only after the consent and battery model have been proven;
 - optional at-rest database encryption with a documented recovery model;
 - Telegram profile linking through a bot and expiring QR/start links;
-- optional Cosmos OpenID Connect sign-in with explicit profile linking,
-  automatic first-profile creation and carefully mapped Cosmos groups;
+- optional OpenID Connect sign-in (#43) with explicit family and profile linking, protected child permissions and a recovery path if the provider is offline;
 - voice-assisted kitchen capture;
 - official Google and Outlook account connections;
 - opt-in family albums and seasonal household checklists.

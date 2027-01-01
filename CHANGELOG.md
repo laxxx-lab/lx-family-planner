@@ -6,6 +6,12 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md)
 
 ## [Unreleased]
 
+## [1.22.3] – 2027-01-01
+
+- Bring! quick add follows the selected language. Local catalogues cover all eight interface languages when Bring! cannot supply a matching catalogue (#51).
+- Recipe imports decode fraction entities. Cooking mode scales slash fractions, mixed numbers and ranges while preserving package sizes. Thanks to @LeanoJ for #39.
+- Adults can review older local ICS imports and move selected events to the trash. The trash can now load more than 250 entries (#47).
+
 ## [1.22.2] — 2026-11-05
 
 - Add full-text calendar search across event titles, locations and notes. Multiple terms are combined, and past matching events stay discoverable without changing the normal calendar view.

@@ -30,6 +30,28 @@ test('Spanish quick add uses translated categories, suggestions and product name
   }).toBe('Lácteos');
 });
 
+test('cooking mode scales fractions and transfers the displayed amounts to the shopping list', async ({ page }) => {
+  await register(page.request, 'Testküche');
+  const recipe = await page.request.post('/api/resources/savedRecipes', { data: {
+    title: 'Portionentest', servings: '1', ingredients: ['1 1/2 EL Öl', '0,25 TL Salz', '1 Dose Bohnen (400 g)'],
+    instructions: 'Alle Zutaten verrühren.'
+  } });
+  expect(recipe.ok()).toBeTruthy();
+  await page.goto('/?view=meals');
+  await page.locator('.release-notes-confirm').click();
+  await page.getByRole('button', { name: /Rezeptbuch/ }).click();
+  await page.getByRole('button', { name: /Kochen Starten/ }).click();
+  await expect(page.getByText('0,25 TL Salz', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '+', exact: true }).click();
+  const expected = ['3 EL Öl', '0,5 TL Salz', '2 Dose Bohnen (400 g)'];
+  for (const text of expected) await expect(page.getByText(text, { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /Auf Bring! Liste/ }).click();
+  await expect.poll(async () => {
+    const data = await (await page.request.get('/api/resources/shoppingItems')).json();
+    return data.records.map(record => record.name);
+  }).toEqual(expect.arrayContaining(expected));
+});
+
 test('legacy cleanup is opt-in, atomic and reversible beyond the first 250 entries', async ({ page, request }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await register(page.request, 'Altkalender');

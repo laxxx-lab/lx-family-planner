@@ -24,7 +24,18 @@
 - pro Profil und Gerät anpassbare Dashboard- und Tablet-Kacheln
 - sichere, familiengetrennte Datenhaltung und transaktionale Punktebuchung
 
+### Stand 1.22.3
+
+- Android-Anmeldung hinter Cosmos (#42) und Hinweis auf das Limit von fünf Favoriten (#44).
+- Kalender mit ICS-Vorschau, Serien, Ausnahmen, Alarmen und Volltextsuche. Ältere lokale Importe lassen sich nach Prüfung gezielt entfernen (#47). Im Papierkorb lassen sich weitere Einträge nachladen.
+- Bring!-Kataloge in allen acht Sprachen (#51) und Mengenberechnung für Brüche und Bereiche im Kochmodus (#39).
+
 ## Nächste sinnvolle Produktstufe
+
+- Eigenes Firebase-Projekt für Android-Push ohne separaten APK-Build prüfen (#46). Dabei Gerätewechsel, Token und Serverwechsel testen.
+- Automatische Rückkehr aus dem Cosmos-Anmeldefenster untersuchen (#42).
+- Große Server- und Oberflächenmodule schrittweise aufteilen.
+- OIDC-Anmeldung (#43) erst nach Klärung von Profilzuordnung, Kinderrechten und Wiederherstellung bei Ausfall des Anbieters einplanen.
 
 ### Priorität 1 – Betrieb und Verlässlichkeit
 
@@ -50,13 +61,7 @@
 ### Als Nächstes – Kalender und NAS
 
 1. **Kalender komfortabler machen**
-   Einen bestehenden lokalen Termin duplizieren und anpassen, anschließend
-   Wiederholungen für selbst angelegte Termine ergänzen. Darauf baut eine echte
-   Stundenansicht für Tag und Woche auf: Dauer, parallele Termine und
-   Überschneidungen werden direkt sichtbar.
-
-   Die Wochenansicht zeigt nun die vollständige 00:00–24:00-Zeitskala im
-   normalen Seitenfluss. Frühe und späte Termine bleiben dadurch sichtbar.
+   Lokale Termine lassen sich duplizieren und wiederholen. Die Wochenansicht zeigt alle 24 Stunden. Als Nächstes sollen parallele Termine und ihre Dauer in der Tages- und Wochenansicht besser erkennbar sein.
 
    Der generische CalDAV-Zugang bietet inzwischen wahlweise Nur-Lesen oder
    einen ETag-geschützten Zwei-Wege-Abgleich mit genau einem schreibenden
@@ -64,55 +69,11 @@
    geführte Kalenderauswahl statt der manuellen Collection-Adresse.
 
 2. **Generische WebDAV-Family-Cloud**
-   Neben Nextcloud eine schlanke NAS-/WebDAV-Verbindung anbieten: Ordner
-   anzeigen und anlegen, Dateien hoch- und herunterladen, Vorschau und
-   Löschen. Zugangsdaten bleiben verschlüsselt im LX-Server; soweit möglich
-   wird ein App-Passwort verwendet. Nextcloud-spezifische Funktionen wie
-   automatische Konten, Speicheranzeige, Browser-Ansicht, Sicherungen und
-   Zwei-Wege-Kalendersync bleiben bewusst getrennt. Der isolierte und getestete
-   DAV-Client auf dem Server deckt Verbindungsprüfung und Dateioperationen
-   inzwischen ab. Vor der Freigabe für Familien fehlen noch die verschlüsselte
-   Integrationsspeicherung, API-Routen und die Einstellungsoberfläche.
+   Der WebDAV-Dateizugriff ist verfügbar. Weitere NAS-Modelle und Serverkonfigurationen in die Kompatibilitätstests aufnehmen.
 
-### Aus Feedback eingesammelt (GitHub-Issues und Reddit)
+### Weitere Rückmeldungen
 
-Die Hauptanliegen der Issues #3 und #11 sind vollständig umgesetzt (Profilwechsel,
-Home Assistant, Cloud-Fehler, ntfy, Module ausblenden, schlichte Themes, Custom
-CSS, Erwachsenen-Profile, gemeinsame Aufgaben, Rezeptbearbeitung mit
-Tandoor-Import, dynamische Müll-Kachel und schreibgeschütztes Wanddisplay-Profil).
-Diese Sammlung führt nur noch die **offenen Nachträge** aus den Kommentarthreads
-sowie das neue Issue #15 und das Reddit-Feedback auf.
-
-**Zuerst anzugehende Bugs (hoher Effekt, geringer Aufwand):**
-
-- „Heute im Blick" zeigt nicht die Anzahl heutiger Termine, sondern alle
-  Termine im Kalender (mobil 17, Web 19) – #15.
-- Android: Zurück- bzw. Wischgeste beendet die App, statt in der App
-  zurückzunavigieren; Capacitor Hardware-Back-Historie – #15.
-- „Meine Termine" in „Mein Bereich" startet Mitte Juni statt heute, während
-  der Tabletmodus korrekt zeigt – #11 (Kommentar).
-- Mir zugewiesene Termine werden als „Familientermin" ausgezeichnet – #15.
-- Darstellungsfehler im Ansichtsatelier – #15.
-- Tab-Leiste verschiebt sich beim Wechsel um einige Pixel, der letzte Tab
-  (z. B. Pinwand) wird in Browsern wie Firefox abgeschnitten – #3 (Kommentar).
-- Dialog „Familie erstellen" bleibt nach Name und Passwort hängen
-  (Next → nichts passiert) – Reddit.
-
-**Mobile und Kalender (überwiegend aus #15):**
-
-- Begrüßungsfeld kompakter, einheitliches Layout in allen Untermenüs – #15.
-- Müllabfuhrtermine desselben Tages bündeln (mehrere Tonnen unter einem
-  Eintrag) – #15.
-- Farbcodierung nicht nur in der Kalenderansicht, sondern auch in Listen und
-  Übersichten – #15.
-- Echte Wochen- und Monatsansicht, damit freie Zeitfenster sichtbar werden – #15.
-- Konsistente Navigation: Karten öffnen sich auf Web und Mobil per Klick,
-  nicht nur auf Mobil – #15.
-
-**Tablet (Nachtrag zu #11):**
-
-- Flexible Tablet-Aufgabenliste (4 / 8 / alle) mit Scrollbar und
-  Priorisierung/Sortierung statt festem Limit von 4 – #11 (Kommentar).
+Die [frühere Feedbackliste](https://github.com/laxxx-lab/lx-family-planner/blob/v1.22.2/docs/PRODUCT_ROADMAP.de.md) bleibt für Regressionstests verfügbar.
 
 **Integrationen und Import:**
 
