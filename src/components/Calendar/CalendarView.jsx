@@ -486,6 +486,8 @@ export default function CalendarView() {
     exportICS,
     importICS,
     calendarImports,
+    legacyImports,
+    archiveLegacyImports,
     removeCalendarImport,
     setIsQuickAddOpen,
     setQuickAddDefaultType,
@@ -771,7 +773,7 @@ export default function CalendarView() {
               onChange={handleFileUpload}
             />
           </label>}
-          {canManage && calendarImports.length > 0 && <button type="button" onClick={() => setCalendarImport({})}>
+          {canManage && (calendarImports.length > 0 || legacyImports.length > 0) && <button type="button" onClick={() => setCalendarImport({})}>
             {t('fileImport.groups')}
           </button>}
         </div>
@@ -1075,6 +1077,7 @@ export default function CalendarView() {
       />
       {calendarImport && <CalendarImportDialog
         initialFile={calendarImport.file} groups={calendarImports}
+        legacyImports={legacyImports} onArchiveLegacy={archiveLegacyImports}
         onImport={importICS} onRemove={removeCalendarImport}
         onClose={() => setCalendarImport(null)}
       />}

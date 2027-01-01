@@ -1249,6 +1249,21 @@ test('family flow stays isolated, authorized and internally consistent', async (
   assert.equal(remainingEvents.body.records.filter(event => event.importBatchId === '12345678-1234-4123-8123-123456789abc').length, 0);
   const deletedImports = await request('/api/recycle-bin', { headers: authenticatedHeaders });
   assert.ok(deletedImports.body.records.some(entry => entry.record.importBatchId === '12345678-1234-4123-8123-123456789abc'));
+  const archived = [...deletedImports.body.records];
+  assert.equal(archived.length, 250);
+  let cursor = deletedImports.body.nextCursor;
+  assert.ok(cursor);
+  // The cursor row itself can disappear while paging through identical timestamps.
+  await request('/api/recycle-bin/' + archived.at(-1).id, { method: 'DELETE', headers: authenticatedHeaders });
+  for (let page = 0; cursor && page < 4; page++) {
+    const data = await request('/api/recycle-bin?cursor=' + encodeURIComponent(cursor), { headers: authenticatedHeaders });
+    archived.push(...data.body.records);
+    cursor = data.body.nextCursor;
+  }
+  assert.equal(cursor, null);
+  assert.equal(new Set(archived.map(entry => entry.id)).size, archived.length);
+  assert.equal(archived.filter(entry => entry.record.importBatchId === '12345678-1234-4123-8123-123456789abc').length, 601);
+  await request('/api/recycle-bin?cursor=invalid', { headers: authenticatedHeaders }, 400);
 
   const calendarSubscription = await request(
     '/api/calendar/subscriptions',
@@ -1523,6 +1538,10 @@ test('family flow stays isolated, authorized and internally consistent', async (
     headers: authenticatedHeaders,
     body: JSON.stringify({ memberId: childOne.id })
   });
+  await request('/api/calendar/imports/legacy/archive', {
+    method: 'POST', headers: authenticatedHeaders, body: JSON.stringify({ selection: [] })
+  }, 403);
+  await request('/api/recycle-bin', { headers: authenticatedHeaders }, 403);
 
   const childOneBootstrap = await request('/api/bootstrap', {
     headers: authenticatedHeaders

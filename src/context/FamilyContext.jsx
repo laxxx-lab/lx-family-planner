@@ -8,7 +8,7 @@ import React, {
   useState
 } from 'react';
 import { exportEventsToICS } from '../utils/icsUtils';
-import { calendarImportGroups } from '../../shared/icsImport.js';
+import { calendarImportGroups, isLegacyCalendarImport, legacyImportPreview } from '../../shared/icsImport.js';
 import {
   canManageFamily,
   isPetProfile,
@@ -1674,6 +1674,17 @@ export function FamilyProvider({ children }) {
         );
         return data;
   }), [activeHouseholdState, refreshBootstrap, showToast, withActionError]);
+
+  const legacyImports = useMemo(() => resources.events
+    .filter(isLegacyCalendarImport).map(legacyImportPreview), [resources.events]);
+
+  const archiveLegacyImports = useCallback(selection => withActionError(async () => {
+    const data = await apiRequest('/api/calendar/imports/legacy/archive', {
+      method: 'POST', body: JSON.stringify({ selection })
+    });
+    await refreshBootstrap({ silent: true });
+    return data;
+  }), [refreshBootstrap, withActionError]);
 
   const removeCalendarImport = useCallback(batchId => withActionError(async () => {
     const data = await apiRequest(`/api/calendar/imports/${encodeURIComponent(batchId)}`, { method: 'DELETE' });
@@ -3616,6 +3627,8 @@ export function FamilyProvider({ children }) {
     deleteEvent,
     importICS,
     calendarImports: calendarImportGroups(resources.events),
+    legacyImports,
+    archiveLegacyImports,
     removeCalendarImport,
     exportICS,
     meals: resources.meals,

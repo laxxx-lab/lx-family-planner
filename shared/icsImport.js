@@ -240,6 +240,21 @@ export function expandImportedCalendarEvent(record, { rangeStart, rangeEnd, maxO
     .slice(0, maxOccurrences);
 }
 
+// The pre-1.22.1 file importer generated one ID per occurrence. A category
+// alone cannot distinguish a local file import from an ordinary appointment.
+export function isLegacyCalendarImport(record) {
+  return /^ics-\d{13}-\d{1,4}-[a-z0-9]{4}$/.test(record?.id) &&
+    record.category === 'Importiert' && Boolean(record.uid && record.occurrenceKey) &&
+    !record.importBatchId && !record.icsSource && !record.readOnly &&
+    !record.sharedEventId && !record.subscriptionId && !record.syncProvider &&
+    !record.syncManaged && !record.syncHref && !record.syncUid &&
+    !record.nextcloudManaged && !record.nextcloudHref && !record.nextcloudUid;
+}
+
+export function legacyImportPreview({ id, uid, title, date, time }) {
+  return { id, uid, title, date, time };
+}
+
 export function calendarImportGroups(records) {
   const groups = new Map();
   for (const record of records) {

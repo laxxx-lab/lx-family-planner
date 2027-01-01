@@ -8,6 +8,7 @@ import {
   timingSafeEqual
 } from 'crypto';
 import { DatabaseSync } from 'node:sqlite';
+import { isLegacyCalendarImport, legacyImportPreview } from '../shared/icsImport.js';
 import { nextTaskDueDate } from '../shared/taskRecurrence.js';
 import { repairFamiliesWithoutAdmin } from './adminRecovery.js';
 
@@ -1797,15 +1798,36 @@ export function archiveCalendarImport(familyId, batchId, deletedByMemberId = nul
   });
 }
 
-export function listRecycledRecords(familyId) {
+export function archiveLegacyCalendarImports(familyId, selection, memberId) {
+  return withTransaction(() => {
+    const ids = new Set();
+    for (const candidate of selection) {
+      if (typeof candidate?.id !== 'string' || ids.has(candidate.id)) return null;
+      const current = getRecord(familyId, 'events', candidate.id);
+      if (!isLegacyCalendarImport(current)) return null;
+      const preview = legacyImportPreview(current);
+      if (Object.keys(preview).some(key => preview[key] !== candidate[key])) return null;
+      ids.add(candidate.id);
+    }
+    // Validate the entire selection before archiving anything.
+    const now = Date.now();
+    for (const id of ids) archiveRecordInTransaction(familyId, 'events', id, memberId, now);
+    return ids.size;
+  });
+}
+
+export function listRecycledRecords(familyId, cursor = null) {
   return withTransaction(() => {
     purgeExpiredRecycledRecords(familyId);
-    return database.prepare(`
+    const limit = 250;
+    const rows = database.prepare(`
       SELECT * FROM recycle_bin_records
       WHERE family_id = ?
-      ORDER BY deleted_at DESC
-      LIMIT 250
-    `).all(familyId).map(row => ({
+        AND (deleted_at, id) < (?, ?)
+      ORDER BY deleted_at DESC, id DESC
+      LIMIT ?
+    `).all(familyId, cursor?.time ?? Number.MAX_SAFE_INTEGER, cursor?.id ?? '', limit + 1);
+    const records = rows.slice(0, limit).map(row => ({
       id: row.id,
       type: row.record_type,
       recordId: row.record_id,
@@ -1814,6 +1836,8 @@ export function listRecycledRecords(familyId) {
       deletedAt: Number(row.deleted_at),
       expiresAt: Number(row.expires_at)
     }));
+    const last = records.at(-1);
+    return { records, nextCursor: rows.length > limit ? last.deletedAt + ':' + last.id : null };
   });
 }
 

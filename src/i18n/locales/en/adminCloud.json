@@ -217,6 +217,7 @@
     }
   },
   "recycleBin": {
+    "more": "Load more entries",
     "kicker": "30 days · protected",
     "title": "Recycle bin",
     "intro": "Deleted events, tasks and other entries stay here for {{days}} days and can be restored one at a time.",

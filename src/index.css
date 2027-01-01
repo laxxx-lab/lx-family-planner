@@ -25471,3 +25471,9 @@ body:has(.modal-backdrop) .problem-report-launcher {
 .calendar-import-group { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: .75rem 0; }
 .calendar-import-group > span { flex: 1 1 10rem; overflow-wrap: anywhere; }
 .calendar-import-group small { display: block; margin-top: .25rem; }
+.legacy-imports { display: grid; gap: .65rem; }
+.legacy-imports input[type="search"] { width: 100%; min-width: 0; padding: .65rem; border: 1px solid var(--border-color, #bbb); border-radius: .65rem; background: transparent; color: inherit; }
+.legacy-imports label { display: flex; align-items: center; gap: .7rem; min-height: 44px; cursor: pointer; }
+.legacy-imports input[type="checkbox"] { flex: 0 0 1.15rem; width: 1.15rem; height: 1.15rem; }
+.legacy-import-list { max-height: min(32dvh, 19rem); overflow-y: auto; }
+.legacy-import-list small { display: block; opacity: .8; }

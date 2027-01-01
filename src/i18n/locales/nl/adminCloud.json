@@ -186,6 +186,7 @@
     "days": { "sunday": "Sunday", "monday": "Monday", "tuesday": "Tuesday", "wednesday": "Wednesday", "thursday": "Thursday", "friday": "Friday", "saturday": "Saturday" }
   },
   "recycleBin": {
+    "more": "Meer items laden",
     "kicker": "30 days · protected", "title": "Recycle bin", "intro": "Deleted events, tasks and other entries stay here for {{days}} days and can be restored one at a time.", "refresh": "Refresh", "loading": "Loading recycle bin …", "emptyTitle": "The recycle bin is empty", "emptyBody": "Deleted entries can be safely brought back here for a while.", "deletedAt": "deleted {{date}}", "expiresAt": "Automatically removed on {{date}}", "restore": "Restore", "restoring": "Restoring …", "removeForever": "Delete permanently", "removeConfirm": "Delete this entry permanently from the recycle bin? This cannot be undone.",
     "types": { "event": "Event", "task": "Task", "note": "Note", "meal": "Meal plan", "recipe": "Recipe", "shopping": "Shopping", "message": "Message", "entry": "Entry" }
   },

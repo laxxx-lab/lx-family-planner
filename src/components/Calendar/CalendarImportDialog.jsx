@@ -5,10 +5,60 @@ import { Upload, Trash2, X } from 'lucide-react';
 import { previewCalendarImport, newCalendarImportId } from '../../../shared/icsImport.js';
 import { useViewportScrollLock } from '../../hooks/useViewportScrollLock';
 
-export default function CalendarImportDialog({ initialFile, groups, onImport, onRemove, onClose }) {
+function LegacyImportSelection({ records, busy, onArchive }) {
+  const { t, i18n } = useTranslation('calendar');
+  const [query, setQuery] = useState('');
+  const [selected, setSelected] = useState(new Set());
+  const search = query.trim().toLowerCase();
+  const matches = records.filter(record =>
+    [record.title, record.date, record.uid].some(value => String(value).toLowerCase().includes(search)));
+  const selection = matches.filter(record => selected.has(record.id));
+  const all = matches.length > 0 && selection.length === matches.length;
+  const importedAt = id => new Date(Number(id.split('-')[1])).toLocaleString(i18n.language);
+  return <section className="legacy-imports">
+    <h3>{t('fileImport.legacyTitle')}</h3>
+    <p>{t('fileImport.legacy')}</p>
+    <input type="search" value={query} disabled={busy} placeholder={t('fileImport.filter')}
+      aria-label={t('fileImport.filter')} onChange={event => {
+        setQuery(event.target.value);
+        setSelected(new Set());
+      }} />
+    <label>
+      <input type="checkbox" checked={all} disabled={busy || !matches.length || matches.length > 2000}
+        onChange={() => setSelected(new Set(all ? [] : matches.map(record => record.id)))} />
+      {t('fileImport.selectAll', { count: matches.length })}
+    </label>
+    <div className="legacy-import-list">
+      {matches.map(record => <label key={record.id}>
+        <input type="checkbox" checked={selected.has(record.id)} disabled={busy}
+          onChange={() => setSelected(previous => {
+            const next = new Set(previous);
+            if (next.has(record.id)) next.delete(record.id);
+            else next.add(record.id);
+            return next;
+          })} />
+        <span>{record.title} · {record.date} {record.time}
+          <small>{t('fileImport.importedAt', { date: importedAt(record.id) })}</small>
+        </span>
+      </label>)}
+    </div>
+    <button type="button" className="calendar-editor-delete"
+      disabled={busy || !selection.length || selection.length > 2000}
+      onClick={() => {
+        if (window.confirm(t('fileImport.legacyConfirm', { count: selection.length }))) {
+          onArchive(selection);
+        }
+      }}>
+      <Trash2 size={16} /> {t('fileImport.archiveSelected', { count: selection.length })}
+    </button>
+  </section>;
+}
+
+export default function CalendarImportDialog({ initialFile, groups, legacyImports, onArchiveLegacy, onImport, onRemove, onClose }) {
   const { t } = useTranslation('calendar');
   const [preview, setPreview] = useState(null);
   const [error, setError] = useState('');
+  const [archived, setArchived] = useState(0);
   const [busy, setBusy] = useState(false);
   const inputRef = useRef(null);
   const reading = useRef(0);
@@ -72,6 +122,7 @@ export default function CalendarImportDialog({ initialFile, groups, onImport, on
             onChange={event => { readFile(event.target.files?.[0]); event.target.value = ''; }} />
           {error && <p role="alert">{error}</p>}
           {busy && <p role="status">{t('common:status.loading')}</p>}
+          {archived > 0 && <p role="status">{t('fileImport.archived', { count: archived })}</p>}
           {preview && <section aria-label={t('fileImport.preview')}>
             <h3>{preview.fileName}</h3>
             <p>{t('fileImport.count', { count: preview.records.length })}</p>
@@ -84,9 +135,14 @@ export default function CalendarImportDialog({ initialFile, groups, onImport, on
             </li>)}</ul>
             {preview.records.length > 10 && <p>{t('fileImport.more', { count: preview.records.length - 10 })}</p>}
           </section>}
-          <section>
+          {!preview && legacyImports.length > 0 && <LegacyImportSelection
+            records={legacyImports} busy={busy} onArchive={selection => run(async () => {
+              const result = await onArchiveLegacy(selection);
+              if (result) setArchived(result.count);
+              return result;
+            })} />}
+          {groups.length > 0 && <section>
             <h3>{t('fileImport.groups')}</h3>
-            <p>{t('fileImport.legacy')}</p>
             {groups.map(group => <div className="calendar-import-group" key={group.id}>
               <span>{group.name}<small>{t('fileImport.count', { count: group.count })}</small></span>
               <button type="button" className="calendar-editor-delete" disabled={busy}
@@ -97,7 +153,7 @@ export default function CalendarImportDialog({ initialFile, groups, onImport, on
                   }
                 }}><Trash2 size={16} /> {t('fileImport.removeButton')}</button>
             </div>)}
-          </section>
+          </section>}
         </div>
         <footer>
           <button type="button" className="calendar-editor-cancel" disabled={busy} onClick={onClose}>{t('common:actions.close')}</button>
