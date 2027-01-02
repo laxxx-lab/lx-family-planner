@@ -139,7 +139,7 @@
     "permissionCheckTimeout": "安卓未响应权限检查。请完全关闭 LX 并重新打开应用。",
     "diagnoseTimeout": "安卓无法检查 Google Play 服务状态。",
     "firebaseNotReady": "安卓应用中 Firebase 未就绪：{{error}}",
-    "firebaseNotConfigured": "安卓应用中未设置 Firebase。",
+    "firebaseNotConfigured": "请确认两个 Firebase 文件属于同一个项目，并对应 Android 应用 com.lxfamily.planner。",
     "playServicesUnavailable": "本设备上 Google Play 服务未就绪：{{status}}。请更新 Google Play 服务后重试。",
     "playServicesUnknownStatus": "未知状态",
     "tokenTimeout": "Firebase 未下发设备密钥。Google Play 服务可用；请检查手机上的 VPN、防火墙和私密 DNS。",

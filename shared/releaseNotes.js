@@ -1,4 +1,191 @@
 const RELEASE_NOTES = {
+  '1.23.0': {
+    version: "1.23.0",
+    eyebrow: "Android und eigene Server",
+    title: "Eine APK für deine Familie",
+    intro: "Die offizielle Android-App funktioniert jetzt auch mit deinem eigenen Firebase-Projekt.",
+    highlights: [
+      {
+        id: "android-push",
+        title: "Android-Push",
+        description: "Hinterlege beide Firebase-Dateien auf dem Server. Danach kannst du Benachrichtigungen im Profil einschalten."
+      },
+      {
+        id: "proxy-login",
+        title: "Zurück von Cosmos",
+        description: "Erkennt die App nach der Anmeldung den LX-Server, schließt sich das Fenster automatisch. Die Familienanmeldung bleibt getrennt."
+      },
+      {
+        id: "server-switch",
+        title: "Server wechseln",
+        description: "Beim Wechsel meldet LX den bisherigen Geräteschlüssel ab und prüft das neue Projekt."
+      }
+    ],
+    closing: "Aktualisiere Server und Android-App auf 1.23.0. Prüfe den Empfang mit einer Testnachricht.",
+    localizations: {
+      en: {
+        eyebrow: "Android and self-hosting",
+        title: "One APK for your family",
+        intro: "The official Android app now works with your own Firebase project.",
+        highlights: [
+          {
+            id: "android-push",
+            title: "Android push",
+            description: "Place both Firebase files on your server, then enable notifications in your profile."
+          },
+          {
+            id: "proxy-login",
+            title: "Returning from Cosmos",
+            description: "The sign-in window closes when the app recognises your LX server. Family sign-in stays separate."
+          },
+          {
+            id: "server-switch",
+            title: "Switching servers",
+            description: "LX revokes the previous device token and checks the new project when you switch."
+          }
+        ],
+        closing: "Update both the server and Android app to 1.23.0. Send a test notification to check delivery."
+      },
+      es: {
+        eyebrow: "Android y servidores propios",
+        title: "Una APK para tu familia",
+        intro: "La aplicación oficial de Android ya funciona con tu propio proyecto de Firebase.",
+        highlights: [
+          {
+            id: "android-push",
+            title: "Notificaciones de Android",
+            description: "Guarda los dos archivos de Firebase en el servidor y activa las notificaciones en tu perfil."
+          },
+          {
+            id: "proxy-login",
+            title: "Regreso desde Cosmos",
+            description: "La ventana se cierra cuando la aplicación reconoce tu servidor LX. El acceso familiar sigue siendo independiente."
+          },
+          {
+            id: "server-switch",
+            title: "Cambio de servidor",
+            description: "LX revoca el token anterior del dispositivo y comprueba el nuevo proyecto al cambiar de servidor."
+          }
+        ],
+        closing: "Actualiza el servidor y la aplicación de Android a la versión 1.23.0. Envía una notificación de prueba."
+      },
+      fr: {
+        eyebrow: "Android et auto-hébergement",
+        title: "Un seul APK pour votre famille",
+        intro: "L’application Android officielle fonctionne désormais avec votre propre projet Firebase.",
+        highlights: [
+          {
+            id: "android-push",
+            title: "Notifications Android",
+            description: "Placez les deux fichiers Firebase sur le serveur et activez les notifications dans votre profil."
+          },
+          {
+            id: "proxy-login",
+            title: "Retour de Cosmos",
+            description: "La fenêtre se ferme dès que l’application reconnaît votre serveur LX. La connexion familiale reste distincte."
+          },
+          {
+            id: "server-switch",
+            title: "Changement de serveur",
+            description: "LX révoque l’ancien jeton de l’appareil et vérifie le nouveau projet."
+          }
+        ],
+        closing: "Mettez le serveur et l’application Android à jour vers la version 1.23.0. Envoyez une notification de test."
+      },
+      it: {
+        eyebrow: "Android e server personali",
+        title: "Un solo APK per la famiglia",
+        intro: "L’app Android ufficiale ora funziona con il tuo progetto Firebase.",
+        highlights: [
+          {
+            id: "android-push",
+            title: "Notifiche Android",
+            description: "Salva entrambi i file Firebase sul server e attiva le notifiche nel tuo profilo."
+          },
+          {
+            id: "proxy-login",
+            title: "Ritorno da Cosmos",
+            description: "La finestra si chiude quando l’app riconosce il tuo server LX. L’accesso della famiglia rimane separato."
+          },
+          {
+            id: "server-switch",
+            title: "Cambio di server",
+            description: "LX revoca il vecchio token del dispositivo e verifica il nuovo progetto."
+          }
+        ],
+        closing: "Aggiorna il server e l’app Android alla versione 1.23.0. Invia una notifica di prova."
+      },
+      nl: {
+        eyebrow: "Android en eigen servers",
+        title: "Eén APK voor je gezin",
+        intro: "De officiële Android-app werkt nu ook met je eigen Firebase-project.",
+        highlights: [
+          {
+            id: "android-push",
+            title: "Android-meldingen",
+            description: "Plaats beide Firebase-bestanden op de server en schakel meldingen in je profiel in."
+          },
+          {
+            id: "proxy-login",
+            title: "Terug uit Cosmos",
+            description: "Het venster sluit zodra de app je LX-server herkent. Je meldt je nog apart aan voor je gezin."
+          },
+          {
+            id: "server-switch",
+            title: "Van server wisselen",
+            description: "LX trekt het oude apparaattoken in en controleert het nieuwe project."
+          }
+        ],
+        closing: "Werk de server en de Android-app bij naar 1.23.0. Stuur een testmelding."
+      },
+      pl: {
+        eyebrow: "Android i własny serwer",
+        title: "Jeden plik APK dla rodziny",
+        intro: "Oficjalna aplikacja na Androida obsługuje teraz Twój własny projekt Firebase.",
+        highlights: [
+          {
+            id: "android-push",
+            title: "Powiadomienia na Androidzie",
+            description: "Umieść oba pliki Firebase na serwerze i włącz powiadomienia w swoim profilu."
+          },
+          {
+            id: "proxy-login",
+            title: "Powrót z Cosmos",
+            description: "Okno zamyka się, gdy aplikacja rozpozna Twój serwer LX. Logowanie rodziny pozostaje oddzielne."
+          },
+          {
+            id: "server-switch",
+            title: "Zmiana serwera",
+            description: "LX unieważnia stary token urządzenia i sprawdza nowy projekt."
+          }
+        ],
+        closing: "Zaktualizuj serwer i aplikację na Androida do wersji 1.23.0. Wyślij powiadomienie testowe."
+      },
+      zh: {
+        eyebrow: "Android 与自托管",
+        title: "全家共用一个 APK",
+        intro: "官方 Android 应用现已支持你自己的 Firebase 项目。",
+        highlights: [
+          {
+            id: "android-push",
+            title: "Android 推送",
+            description: "将两个 Firebase 文件放到服务器上，然后在个人资料中启用通知。"
+          },
+          {
+            id: "proxy-login",
+            title: "从 Cosmos 返回",
+            description: "登录后，应用识别到你的 LX 服务器时会自动关闭窗口。家庭登录仍然独立进行。"
+          },
+          {
+            id: "server-switch",
+            title: "切换服务器",
+            description: "切换时，LX 会撤销原设备令牌并检查新项目。"
+          }
+        ],
+        closing: "请将服务器和 Android 应用都更新至 1.23.0，然后发送一条测试通知。"
+      }
+    }
+  },
   '1.22.3': {
     version: "1.22.3",
     eyebrow: "Einkauf, Rezepte und Kalender",

@@ -128,6 +128,7 @@ export default function WebPushSettings() {
   }, [
     currentDevice,
     isNative,
+    push.loading,
     push.permission,
     push.serverConfigured,
     push.supported
@@ -181,7 +182,9 @@ export default function WebPushSettings() {
           <LockKeyhole size={24} />
           <div>
             <strong>{t('webPush.serverMissing.title')}</strong>
-            <p>{t('webPush.serverMissing.description')}</p>
+            <p>{push.serverReason === 'invalid-android-config'
+              ? t('notifications:nativePush.firebaseNotConfigured')
+              : t('webPush.serverMissing.description')}</p>
             <small>{t('webPush.serverMissing.hint')}</small>
           </div>
         </div>

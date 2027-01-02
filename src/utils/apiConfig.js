@@ -25,7 +25,8 @@ export function normalizeServerUrl(
     clean = `${isLocalAddress ? 'http' : 'https'}://${clean}`;
   }
   const parsed = new URL(clean);
-  if (!['http:', 'https:'].includes(parsed.protocol)) {
+  if (!['http:', 'https:'].includes(parsed.protocol) ||
+      parsed.username || parsed.password || /[?#]/.test(parsed.href)) {
     throw new Error(invalidMessage);
   }
   return parsed.toString().replace(/\/+$/, '');
@@ -178,10 +179,45 @@ export function nativeHttpResponse(result) {
   return new Response(body, { status: result.status, headers });
 }
 
+// A public health endpoint alone does not prove a proxy session. Check an
+// ordinary LX API route too, without forwarding the current family's token.
+export async function proxyAccessReady(target, request = serverJsonFetch) {
+  const probe = async path => {
+    const response = await request(target + path, {
+      headers: { Accept: 'application/json', 'Cache-Control': 'no-store' },
+      credentials: 'include', redirect: 'manual', cache: 'no-store'
+    });
+    if (!response.headers.get('content-type')?.includes('application/json')) return {};
+    return { status: response.status, data: await response.json() };
+  };
+  try {
+    const health = await probe('/api/health');
+    if (health.status !== 200 || health.data?.success !== true ||
+        health.data.status !== 'ok' || health.data.database !== 'sqlite' ||
+        !health.data.version) return false;
+    const { status, data } = await probe('/api/auth/session');
+    return (status === 401 && data?.authenticated === false && data.success === false) ||
+      (status === 200 && data?.authenticated === true && data.success === true && !!data.session);
+  } catch {
+    return false;
+  }
+}
+
 export async function signInToServerProxy(url, labels = {}) {
   const target = normalizeServerUrl(url);
   if (!target || !isCapacitorNative()) return;
-  await LXServerPreferences.authenticate({ url: target, ...labels });
+  let active = true;
+  const listener = await LXServerPreferences.addListener('proxyReturnCandidate', async ({ id }) => {
+    if (id && await proxyAccessReady(target) && active) {
+      await LXServerPreferences.finishAuthentication({ url: target, id });
+    }
+  });
+  try {
+    await LXServerPreferences.authenticate({ ...labels, url: target });
+  } finally {
+    active = false;
+    await listener.remove();
+  }
 }
 
 export async function plannerApiFetch(path, options = {}) {

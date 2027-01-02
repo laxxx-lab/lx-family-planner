@@ -25,6 +25,8 @@ process.env.REGISTRATION_MODE = 'open';
 process.env.PUBLIC_FAMILY_DIRECTORY = 'false';
 process.env.CALENDAR_ALLOW_LOOPBACK_FOR_TESTS = 'true';
 process.env.PUBLIC_APP_URL = 'https://familie.example.test/vorschau';
+delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+delete process.env.FIREBASE_PROJECT_ID;
 process.env.FIREBASE_SERVICE_ACCOUNT_FILE = path.join(
   testDirectory,
   'missing-firebase-service-account.json'
@@ -680,6 +682,7 @@ test('family flow stays isolated, authorized and internally consistent', async (
     },
     503
   );
+  await checkAndroidPushRegistration(authenticatedHeaders, adult, secondAdult);
   const storedNativeDevice = saveNativePushDevice({
     familyId: registration.body.family.id,
     memberId: adult.id,
@@ -3105,3 +3108,73 @@ test('Bring! background sync is available and idle without connected families', 
   const result = await app.locals.runBringSweep();
   assert.deepEqual(result, { skipped: false, synced: 0, failed: 0 });
 });
+
+async function checkAndroidPushRegistration(headers, adult, other) {
+  const { firebasePushConfig } = await import('./firebasePush.js');
+  const projectId = 'family-test';
+  const senderId = '123456789';
+  const applicationId = '1:123456789:android:abcde01234567';
+  const apiKey = 'AIza' + 'x'.repeat(35);
+  const installationId = 'lx-android-runtime-1234567890';
+  const token = 'firebase-test-token-runtime-123456';
+  const configFile = path.join(testDirectory, 'google-services.json');
+  fs.writeFileSync(configFile, JSON.stringify({
+    project_info: { project_id: projectId, project_number: senderId },
+    client: [{
+      client_info: { mobilesdk_app_id: applicationId,
+        android_client_info: { package_name: 'com.lxfamily.planner' } },
+      api_key: [{ current_key: apiKey }]
+    }]
+  }));
+  process.env.FIREBASE_ANDROID_CONFIG_FILE = configFile;
+  process.env.FIREBASE_SERVICE_ACCOUNT_JSON = JSON.stringify({
+    project_id: projectId, client_email: 'test@example.test', private_key: 'do-not-forward'
+  });
+  const pathName = '/api/native-push/devices';
+  const read = () => request('/api/native-push/status?installationId=' + installationId, { headers });
+  const write = (body, status) => request(pathName, {
+    headers, method: 'POST', body: JSON.stringify(body)
+  }, status);
+  const remove = () => request(pathName, {
+    headers, method: 'DELETE', body: JSON.stringify({ installationId })
+  });
+  const switchTo = member => request('/api/auth/member', {
+    headers, method: 'POST', body: JSON.stringify({ memberId: member.id })
+  });
+  try {
+    firebasePushConfig({ refresh: true });
+    await request('/api/native-push/status', {}, 401);
+    const status = await read();
+    assert.match(status.response.headers.get('cache-control'), /no-store/);
+    assert.deepEqual(status.body.server, { configured: true, reason: '', projectId,
+      androidConfig: { projectId, applicationId, apiKey, senderId } });
+    const bootstrap = await request('/api/bootstrap', { headers });
+    assert.equal(bootstrap.body.nativePushServer.androidConfig, undefined);
+    assert.ok(!JSON.stringify(bootstrap.body).includes('do-not-forward'));
+
+    const registration = { installationId, token, projectId, senderId, applicationId, memberId: adult.id };
+    for (const mismatch of [{ memberId: other.id }, { projectId: 'stale' },
+      { senderId: undefined }, { applicationId: 'wrong' }]) {
+      await write({ ...registration, ...mismatch }, 409);
+    }
+    const created = await write({ ...registration, preferences: { groupChat: false } }, 201);
+    const currentDeviceId = created.body.device.id;
+    assert.equal(created.body.device.token, undefined);
+    assert.equal((await read()).body.currentDeviceId, currentDeviceId);
+    await switchTo(other);
+    assert.deepEqual((await read()).body.devices, []);
+    await write({ ...registration, memberId: other.id }, 201);
+    await switchTo(adult);
+    const updated = await write({ ...registration, currentDeviceId, token: token + '-rotated' }, 200);
+    assert.equal(updated.body.device.preferences.groupChat, false);
+    assert.equal((await remove()).body.unregisterApp, false);
+    await write({ ...registration, currentDeviceId }, 409);
+    await switchTo(other);
+    assert.equal((await remove()).body.unregisterApp, true);
+    await switchTo(adult);
+  } finally {
+    delete process.env.FIREBASE_ANDROID_CONFIG_FILE;
+    delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+    firebasePushConfig({ refresh: true });
+  }
+}

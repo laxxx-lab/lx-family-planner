@@ -1,10 +1,10 @@
 import { registerPlugin } from '@capacitor/core';
 import { PushNotifications } from '@capacitor/push-notifications';
-import { isCapacitorNative } from '../utils/apiConfig.js';
+import { getStoredServerUrl, getStoredSessionToken, isCapacitorNative } from '../utils/apiConfig.js';
 import i18n from '../i18n/index.js';
 
 const INSTALLATION_ID_KEY = 'lx_native_push_installation_id';
-const REGISTRATION_TIMEOUT_MS = 20_000;
+const REGISTRATION_TIMEOUT_MS = 40_000;
 const NATIVE_STEP_TIMEOUT_MS = 10_000;
 const PERMISSION_REQUEST_TIMEOUT_MS = 30_000;
 
@@ -59,10 +59,10 @@ async function ensureNativePushListeners() {
   if (!plugin) return nativePluginContainer(null);
   if (!listenersPromise) {
     listenersPromise = Promise.all([
-      plugin.addListener('registration', token => {
-        dispatchNativePushEvent('lx-native-push-token', {
-          token: token.value
-        });
+      plugin.addListener('registration', () => {
+        // A refresh may still originate from the previous project. Ask the
+        // native bridge for the current token instead of trusting this event.
+        dispatchNativePushEvent('lx-native-push-refresh');
       }),
       plugin.addListener('registrationError', error => {
         const message =
@@ -168,21 +168,28 @@ export function nativePushPermissionNeedsPrompt(permission) {
   return ['prompt', 'prompt-with-rationale'].includes(permission);
 }
 
-async function directNativePushToken() {
+export function nativePushScope(memberId) {
+  const serverUrl = getStoredServerUrl();
+  const session = getStoredSessionToken();
+  return {
+    memberId, serverUrl,
+    current: () => !!serverUrl && getStoredServerUrl() === serverUrl &&
+      getStoredSessionToken() === session
+  };
+}
+
+function projectError() {
+  return new Error(i18n.t('notifications:nativePush.firebaseNotConfigured'));
+}
+
+export async function firebaseRegistration({ server, scope }, bridge = LXNativePush) {
+  if (!scope?.current() || !server?.configured || !server.projectId) throw projectError();
+  const { projectId, androidConfig } = server;
   const diagnostics = await withNativePushTimeout(
-    LXNativePush.diagnose(),
+    bridge.diagnose(),
     NATIVE_STEP_TIMEOUT_MS,
     i18n.t('notifications:nativePush.diagnoseTimeout')
   );
-  if (!diagnostics?.firebaseConfigured) {
-    throw new Error(
-      diagnostics?.firebaseError
-        ? i18n.t('notifications:nativePush.firebaseNotReady', {
-            error: diagnostics.firebaseError
-          })
-        : i18n.t('notifications:nativePush.firebaseNotConfigured')
-    );
-  }
   if (!diagnostics?.playServicesAvailable) {
     throw new Error(
       i18n.t('notifications:nativePush.playServicesUnavailable', {
@@ -192,23 +199,32 @@ async function directNativePushToken() {
       })
     );
   }
-  const tokenResult = await withNativePushTimeout(
-    LXNativePush.getToken(),
-    REGISTRATION_TIMEOUT_MS,
-    i18n.t('notifications:nativePush.tokenTimeout')
-  );
-  const token = String(tokenResult?.value || '').trim();
-  if (!token) {
-    throw new Error(i18n.t('notifications:nativePush.tokenEmpty'));
+  let result;
+  try {
+    result = await withNativePushTimeout(
+      bridge.getToken({ serverUrl: scope.serverUrl, projectId, androidConfig }),
+      REGISTRATION_TIMEOUT_MS,
+      i18n.t('notifications:nativePush.tokenTimeout')
+    );
+  } catch (error) {
+    if (error.code === 'FIREBASE_PROJECT_MISMATCH') throw projectError();
+    throw error;
   }
-  dispatchNativePushEvent('lx-native-push-token', { token });
-  return token;
+  if (!scope.current() || result?.projectId !== projectId ||
+      (androidConfig && (androidConfig.projectId !== projectId ||
+        androidConfig.senderId !== result.senderId ||
+        androidConfig.applicationId !== result.applicationId))) throw projectError();
+  const token = String(result.value || '').trim();
+  if (!token) throw new Error(i18n.t('notifications:nativePush.tokenEmpty'));
+  return { token, projectId, applicationId: result.applicationId, senderId: result.senderId };
 }
 
 export async function registerNativePush({
+  status,
   requestPermission = false,
   onStage
 } = {}) {
+  if (!status?.serverConfigured || !status.scope.current()) throw projectError();
   onStage?.('android');
   const { plugin } = await ensureNativePushListeners();
   if (!plugin) {
@@ -246,12 +262,12 @@ export async function registerNativePush({
   }
 
   onStage?.('firebase');
-  return directNativePushToken();
+  return firebaseRegistration(status);
 }
 
 export async function unregisterNativePush() {
   const { plugin } = await ensureNativePushListeners();
-  if (plugin) await plugin.unregister();
+  if (plugin) await LXNativePush.unregister();
 }
 
 export function friendlyNativeDeviceName() {

@@ -7,8 +7,10 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.google.android.gms.common.ConnectionResult;
 import com.google.android.gms.common.GoogleApiAvailability;
-import com.google.firebase.FirebaseApp;
+import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.messaging.FirebaseMessaging;
+
+import java.util.concurrent.TimeUnit;
 
 @CapacitorPlugin(name = "LXNativePush")
 public class LXNativePushPlugin extends Plugin {
@@ -30,15 +32,6 @@ public class LXNativePushPlugin extends Plugin {
         );
         result.put("packageName", getContext().getPackageName());
 
-        try {
-            FirebaseApp firebaseApp = FirebaseApp.getInstance();
-            result.put("firebaseConfigured", true);
-            result.put("projectId", firebaseApp.getOptions().getProjectId());
-            result.put("applicationId", firebaseApp.getOptions().getApplicationId());
-        } catch (IllegalStateException error) {
-            result.put("firebaseConfigured", false);
-            result.put("firebaseError", safeMessage(error));
-        }
         call.resolve(result);
     }
 
@@ -58,51 +51,51 @@ public class LXNativePushPlugin extends Plugin {
             return;
         }
 
-        try {
-            FirebaseApp.getInstance();
-        } catch (IllegalStateException error) {
-            call.reject(
-                "Firebase wurde in der Android-App nicht initialisiert.",
-                "FIREBASE_NOT_INITIALIZED",
-                error
-            );
-            return;
-        }
-
-        FirebaseMessaging.getInstance().setAutoInitEnabled(true);
-        FirebaseMessaging
-            .getInstance()
-            .getToken()
-            .addOnCompleteListener(task -> {
-                if (!task.isSuccessful()) {
-                    Exception error = task.getException();
-                    call.reject(
-                        "Firebase konnte keinen Geräteschlüssel erstellen: " +
-                        safeMessage(error),
-                        "FCM_TOKEN_FAILED",
-                        error
-                    );
+        LXApplication application = (LXApplication) getContext().getApplicationContext();
+        String server = call.getString("serverUrl", "");
+        String expected = call.getString("projectId", "");
+        JSObject options = call.getObject("androidConfig");
+        PushProject project = options == null ? application.bundledProject(server) :
+            new PushProject(server, options.getString("projectId"), options.getString("applicationId"),
+                options.getString("senderId"), options.getString("apiKey"));
+        application.pushWorker.execute(() -> {
+            if (project == null ||
+                !project.validFor(LXServerPreferencesPlugin.selectedServer(application), expected)) {
+                call.reject("Firebase project mismatch", "FIREBASE_PROJECT_MISMATCH");
+                return;
+            }
+            try {
+                application.select(project);
+                FirebaseMessaging messaging = FirebaseMessaging.getInstance();
+                String token = Tasks.await(messaging.getToken(), 20, TimeUnit.SECONDS);
+                if (token == null || token.trim().isEmpty() ||
+                    !server.equals(LXServerPreferencesPlugin.selectedServer(application))) {
+                    call.reject("No current Firebase token.", "FCM_TOKEN_EMPTY");
                     return;
                 }
-                String token = task.getResult();
-                if (token == null || token.trim().isEmpty()) {
-                    call.reject(
-                        "Firebase hat einen leeren Geräteschlüssel geliefert.",
-                        "FCM_TOKEN_EMPTY"
-                    );
-                    return;
-                }
+                messaging.setAutoInitEnabled(true);
                 JSObject result = new JSObject();
                 result.put("value", token);
+                result.put("projectId", project.projectId());
+                result.put("applicationId", project.applicationId());
+                result.put("senderId", project.senderId());
                 call.resolve(result);
-            });
+            } catch (Exception error) {
+                call.reject("Firebase registration failed.", "FCM_TOKEN_FAILED", error);
+            }
+        });
     }
 
-    private String safeMessage(Exception error) {
-        if (error == null) return "Unbekannter Android-Fehler";
-        String message = error.getLocalizedMessage();
-        return message == null || message.trim().isEmpty()
-            ? error.getClass().getSimpleName()
-            : message;
+    @PluginMethod
+    public void unregister(PluginCall call) {
+        LXApplication application = (LXApplication) getContext().getApplicationContext();
+        application.pushWorker.execute(() -> {
+            try {
+                application.revoke();
+                call.resolve();
+            } catch (Exception error) {
+                call.reject("Firebase token revocation failed.", "FCM_DELETE_FAILED", error);
+            }
+        });
     }
 }

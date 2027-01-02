@@ -189,7 +189,7 @@
     "serverMissing": {
       "title": "Firebase-verbinding ontbreekt nog",
       "description": "De LX-server heeft nog geen privésleutel voor Firebase. Daardoor kan hij Android momenteel niet bereiken.",
-      "hint": "Sla de sleutel alleen op in de datamap van de server en installeer daarna de LX-app die met hetzelfde Firebase-project is gebouwd. De sleutel hoort nooit in de Git-repository."
+      "hint": "Plaats google-services.json en firebase-service-account.json in de gegevensmap van de server. Start LX opnieuw en gebruik de officiële APK vanaf versie 1.23.0."
     },
     "checking": {
       "title": "Android-verbinding controleren",

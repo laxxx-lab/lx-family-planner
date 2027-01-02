@@ -16,6 +16,8 @@ scratch
 .lx-family-*.tar.gz
 *.log
 android
+**/google-services.json
+**/firebase-service-account.json
 *.apk
 *.aab
 *.jks

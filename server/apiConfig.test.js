@@ -7,6 +7,7 @@ import {
   hydrateStoredServerUrl,
   normalizeServerUrl,
   plannerApiRequest,
+  proxyAccessReady,
   nativeHttpResponse,
   nativeHttpBody
 } from '../src/utils/apiConfig.js';
@@ -105,4 +106,37 @@ test('Android stores the selected server outside WebView storage for updates', a
   assert.match(plugin, /setServerUrl/);
   assert.match(plugin, /"lx_server_preferences"/);
   assert.match(activity, /registerPlugin\(LXServerPreferencesPlugin\.class\)/);
+});
+
+test('proxy return requires LX health and an LX session response, without family headers', async () => {
+  const target = 'https://family.example.test/subpath';
+  const health = { success: true, database: 'sqlite', status: 'ok', version: '1.23.0' };
+  const signedOut = () => Response.json({ success: false, authenticated: false }, { status: 401 });
+  const calls = [];
+  const ready = session => proxyAccessReady(target, async (url, options) => {
+    calls.push({ url, options });
+    if (url.endsWith('/health')) return Response.json(health);
+    return session;
+  });
+  assert.equal(await ready(signedOut()), true);
+  assert.deepEqual(calls.map(call => call.url), [target + '/api/health', target + '/api/auth/session']);
+  for (const { options } of calls) {
+    assert.equal(options.redirect, 'manual');
+    assert.equal(options.credentials, 'include');
+    assert.equal(new Headers(options.headers).has('x-session-token'), false);
+  }
+  assert.equal(await ready(Response.json({ success: true, authenticated: true, session: {} })), true);
+  assert.equal(await ready(Response.redirect('https://login.example.test')), false);
+  assert.equal(await ready(Response.json({ error: 'proxy' }, { status: 401 })), false);
+  assert.equal(await ready(new Response('<html>login</html>')), false);
+  assert.equal(await proxyAccessReady(target, async () => Response.json({ status: 'ok' })), false);
+  assert.equal(await proxyAccessReady(target, async () => { throw new Error('offline'); }), false);
+  assert.equal(await proxyAccessReady(target, async () => new Response('{', {
+    headers: { 'content-type': 'application/json' }
+  })), false);
+});
+
+test('server addresses must not contain credentials, query strings or fragments', () => {
+  for (const url of ['https://u:p@family.test', 'https://family.test?token=x',
+    'https://family.test/#login', 'file:///local']) assert.throws(() => normalizeServerUrl(url));
 });

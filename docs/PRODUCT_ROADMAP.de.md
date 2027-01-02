@@ -24,6 +24,12 @@
 - pro Profil und Gerät anpassbare Dashboard- und Tablet-Kacheln
 - sichere, familiengetrennte Datenhaltung und transaktionale Punktebuchung
 
+### Stand 1.23.0
+
+- Die offizielle APK unterstützt eigene Firebase-Projekte. LX liest die öffentlichen Android-Werte aus `data/google-services.json`. Der private Dienstschlüssel bleibt auf dem Server (#46).
+- Nach der Cosmos-Anmeldung kehrt Android automatisch zu LX zurück, sobald die konfigurierte Adresse und die LX-API bestätigt sind. Die Familienanmeldung bleibt separat (#42).
+- Android-Push hat eigene Servermodule für Konfiguration, Geräte und Versand. Beim Serverwechsel verwirft LX verspätete Registrierungen.
+
 ### Stand 1.22.3
 
 - Android-Anmeldung hinter Cosmos (#42) und Hinweis auf das Limit von fünf Favoriten (#44).
@@ -32,8 +38,6 @@
 
 ## Nächste sinnvolle Produktstufe
 
-- Eigenes Firebase-Projekt für Android-Push ohne separaten APK-Build prüfen (#46). Dabei Gerätewechsel, Token und Serverwechsel testen.
-- Automatische Rückkehr aus dem Cosmos-Anmeldefenster untersuchen (#42).
 - Große Server- und Oberflächenmodule schrittweise aufteilen.
 - OIDC-Anmeldung (#43) erst nach Klärung von Profilzuordnung, Kinderrechten und Wiederherstellung bei Ausfall des Anbieters einplanen.
 

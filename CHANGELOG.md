@@ -6,6 +6,12 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md)
 
 ## [Unreleased]
 
+## [1.23.0] – 2027-01-01
+
+- The official APK supports self-hosted Firebase projects. LX reads the Android client settings from `data/google-services.json`. The private service account stays on the server (#46).
+- Android returns from Cosmos sign-in when the selected address and LX API are confirmed. Family sign-in stays separate (#42).
+- Android push configuration, device routes and delivery now have dedicated server modules. LX discards late registrations after a server change.
+
 ## [1.22.3] – 2027-01-01
 
 - Bring! quick add follows the selected language. Local catalogues cover all eight interface languages when Bring! cannot supply a matching catalogue (#51).

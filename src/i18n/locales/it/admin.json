@@ -189,7 +189,7 @@
     "serverMissing": {
       "title": "Manca ancora la connessione Firebase",
       "description": "Il server LX non ha ancora una chiave di servizio Firebase privata. Per questo al momento non può raggiungere Android.",
-      "hint": "Salva la chiave di servizio solo nella cartella dati del server, poi installa l'app LX creata con lo stesso progetto Firebase. La chiave non va mai nel repository Git."
+      "hint": "Salva google-services.json e firebase-service-account.json nella cartella dati del server. Riavvia LX e usa l’APK ufficiale 1.23.0 o successiva."
     },
     "checking": {
       "title": "Verifica della connessione Android",
