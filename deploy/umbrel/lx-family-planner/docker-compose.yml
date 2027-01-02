@@ -8,7 +8,7 @@ services:
       PROXY_AUTH_ADD: "false"
 
   server:
-    image: ghcr.io/laxxx-lab/lx-family-planner:1.22.3@sha256:830daa575418d43b6d7bb235cb6c496f3248f186cacd8df5746b4f0d493d67eb
+    image: ghcr.io/laxxx-lab/lx-family-planner:1.23.0@sha256:8d9756d3fd6d213cea54250cdd1b4c15982caefe53dc6863f5a2eae25881232c
     user: "1000:1000"
     restart: on-failure
     stop_grace_period: 15s
