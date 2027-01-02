@@ -4,6 +4,12 @@ Alle wichtigen Änderungen am LX Family Planner werden hier festgehalten.
 
 ## [Unveröffentlicht]
 
+## [1.23.0] – 2027-01-01
+
+- Die offizielle APK unterstützt eigene Firebase-Projekte. LX liest die öffentlichen Android-Werte aus `data/google-services.json`. Der private Dienstschlüssel bleibt auf dem Server (#46).
+- Nach der Cosmos-Anmeldung kehrt Android automatisch zu LX zurück, sobald die konfigurierte Adresse und die LX-API bestätigt sind. Die Familienanmeldung bleibt separat (#42).
+- Android-Push hat eigene Servermodule für Konfiguration, Geräte und Versand. Beim Serverwechsel verwirft LX verspätete Registrierungen.
+
 ## [1.22.3] – 2027-01-01
 
 - Der Bring!-Schnelleinkauf nutzt die gewählte Sprache. Lokale Kataloge decken alle acht Sprachen ab, wenn Bring! keinen passenden Katalog liefert (#51).

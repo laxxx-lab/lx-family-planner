@@ -189,7 +189,7 @@
     "serverMissing": {
       "title": "Firebase connection still missing",
       "description": "The LX server doesn't have a private Firebase service key yet. That's why it can't reach Android at the moment.",
-      "hint": "Store the service key only in the server's data folder, then install the LX app built with the same Firebase project. The key never belongs in the Git repository."
+      "hint": "Place google-services.json and firebase-service-account.json in the server data folder. Restart LX and use the official APK version 1.23.0 or later."
     },
     "checking": {
       "title": "Checking the Android connection",

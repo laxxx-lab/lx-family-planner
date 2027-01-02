@@ -16,7 +16,7 @@
 <p align="center">
   <a href="https://quickrun.org/run?repo=laxxx-lab%2Flx-family-planner"><img alt="Run this repository with QuickRun" src="https://quickrun.org/badge.svg"></a>
   <a href="https://github.com/laxxx-lab/lx-family-planner/actions/workflows/ci.yml"><img alt="CI status" src="https://github.com/laxxx-lab/lx-family-planner/actions/workflows/ci.yml/badge.svg"></a>
-  <img alt="Latest release 1.22.3" src="https://img.shields.io/badge/release-1.22.3-17483F">
+  <img alt="Latest release 1.23.0" src="https://img.shields.io/badge/release-1.23.0-17483F">
   <img alt="Node.js 22+" src="https://img.shields.io/badge/Node.js-22%2B-43853D?logo=nodedotjs&logoColor=white">
   <img alt="Docker ready" src="https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white">
   <img alt="Android 7+" src="https://img.shields.io/badge/Android-7%2B-3DDC84?logo=android&logoColor=white">
@@ -153,6 +153,35 @@ expanded.
 | Existing Node server | [Plain Node.js](docs/INSTALL.md#plain-nodejs) |
 | Unraid | [Community Applications](https://ca.unraid.net/apps/lx-family-planner-1kvgxdh1njii8h) |
 | Umbrel, CasaOS or Cosmos | [Packages under review](docs/INSTALL.md#app-store-packages) |
+
+## Android push with your own Firebase project
+
+Use the official APK and server version 1.23.0 or later. No local build is required.
+If a previous custom APK used another signing key, synchronise pending changes
+and save your login details before reinstalling.
+
+1. In the [Firebase console](https://console.firebase.google.com/), register
+   `com.lxfamily.planner` as an Android app and enable the Firebase Cloud
+   Messaging API (HTTP v1).
+2. On the LX server, save the Android client file as `data/google-services.json`
+   and the private service account as `data/firebase-service-account.json`.
+   Both must come from the same project. Docker mounts `./data` at `/app/data`.
+   Use `FIREBASE_ANDROID_CONFIG_FILE` and `FIREBASE_SERVICE_ACCOUNT_FILE` for
+   alternative paths visible to the server process.
+3. Restart LX, for example with `docker compose restart family-planner`. Enable
+   notifications in your profile and send a test notification. The phone needs
+   Google Play services.
+
+Only the project ID, Android app ID, sender ID and [client API key](https://firebase.google.com/docs/projects/api-keys)
+are passed to signed-in profiles. Keep both files out of source control and the
+private key out of the APK. Invalid Android settings block registration. If
+the Android file is absent, the app can use its bundled project when its ID
+matches the server. When switching servers, LX revokes the old token before
+registering again. Offline revocation is retried at startup or on registration.
+
+For Cosmos, use the proxy sign-in button in server settings. The window closes
+when the selected LX address, health and session endpoints are confirmed. The
+manual return button remains available. Family sign-in stays separate.
 
 ## Quick start
 

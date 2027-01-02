@@ -189,7 +189,7 @@
     "serverMissing": {
       "title": "Połączenie Firebase wciąż brakuje",
       "description": "Serwer LX nie ma jeszcze prywatnego klucza usługi Firebase. Dlatego obecnie nie może docierać do Androida.",
-      "hint": "Umieść klucz usługi tylko w folderze danych serwera, a następnie zainstaluj aplikację LX zbudowaną z tym samym projektem Firebase. Klucz nigdy nie powinien trafić do repozytorium Git."
+      "hint": "Umieść google-services.json i firebase-service-account.json w folderze danych serwera. Uruchom LX ponownie i użyj oficjalnego pliku APK w wersji 1.23.0 lub nowszej."
     },
     "checking": {
       "title": "Sprawdzanie połączenia z Androidem",

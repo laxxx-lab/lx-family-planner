@@ -139,7 +139,7 @@
     "permissionCheckTimeout": "Android ne répond pas à la vérification d'autorisation. Fermez complètement LX et rouvrez l'application.",
     "diagnoseTimeout": "Android n'a pas pu vérifier l'état des services Google Play.",
     "firebaseNotReady": "Firebase n'est pas prêt dans l'application Android : {{error}}",
-    "firebaseNotConfigured": "Firebase n'est pas configuré dans l'application Android.",
+    "firebaseNotConfigured": "Vérifiez que les deux fichiers Firebase correspondent au même projet et à l’application Android com.lxfamily.planner.",
     "playServicesUnavailable": "Les services Google Play ne sont pas prêts sur cet appareil : {{status}}. Mettez à jour les services Google Play et réessayez.",
     "playServicesUnknownStatus": "état inconnu",
     "tokenTimeout": "Firebase n'a pas livré de clé d'appareil. Les services Google Play sont disponibles ; vérifiez le VPN, le pare-feu et le DNS privé sur le téléphone.",

@@ -3,7 +3,6 @@ package com.lxfamily.planner;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.app.Dialog;
-import android.net.Uri;
 import android.view.Window;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
@@ -33,14 +32,14 @@ public class LXServerPreferencesPlugin extends Plugin {
     private static final String KEY_SERVER_URL = "server_url";
     private static final int MAX_SERVER_URL_LENGTH = 2048;
     private Dialog authenticationDialog;
+    private WebView authenticationView;
+    private String authenticationUrl;
+    private String candidate;
 
     @PluginMethod
     public void authenticate(PluginCall call) {
         String url = call.getString("url", "").trim();
-        Uri uri = Uri.parse(url);
-        if (url.length() > MAX_SERVER_URL_LENGTH || uri.getHost() == null ||
-            uri.getUserInfo() != null ||
-            !("https".equals(uri.getScheme()) || "http".equals(uri.getScheme()))) {
+        if (url.length() > MAX_SERVER_URL_LENGTH || !ProxyReturn.matches(url, url)) {
             call.reject("Invalid server address.", "INVALID_SERVER_URL");
             return;
         }
@@ -64,6 +63,37 @@ public class LXServerPreferencesPlugin extends Plugin {
             webView.getSettings().setAllowContentAccess(false);
             // Isolated WebView: proxy pages never receive the Capacitor bridge.
             webView.setWebViewClient(new WebViewClient() {
+                private void checkReturn(WebView view, String page) {
+                    if (authenticationView != view) return;
+                    candidate = null;
+                    if (!ProxyReturn.matches(url, page)) return;
+                    String id = java.util.UUID.randomUUID().toString();
+                    candidate = id;
+                    // Coalesce history updates and page completion. No URL,
+                    // query, cookie or OAuth code crosses the plugin boundary.
+                    view.postDelayed(() -> {
+                        if (!id.equals(candidate) || !ProxyReturn.matches(url, view.getUrl())) return;
+                        JSObject event = new JSObject();
+                        event.put("id", id);
+                        notifyListeners("proxyReturnCandidate", event);
+                    }, 350);
+                }
+
+                @Override
+                public void onPageStarted(WebView view, String page, android.graphics.Bitmap icon) {
+                    if (authenticationView == view) candidate = null;
+                }
+
+                @Override
+                public void onPageFinished(WebView view, String page) {
+                    checkReturn(view, page);
+                }
+
+                @Override
+                public void doUpdateVisitedHistory(WebView view, String page, boolean reload) {
+                    checkReturn(view, page);
+                }
+
                 @Override
                 public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                     String scheme = request.getUrl().getScheme();
@@ -78,6 +108,9 @@ public class LXServerPreferencesPlugin extends Plugin {
             layout.addView(close);
             dialog.setContentView(layout);
             dialog.setOnDismissListener(ignored -> {
+                candidate = null;
+                authenticationView = null;
+                authenticationUrl = null;
                 CookieManager.getInstance().flush();
                 webView.stopLoading();
                 webView.destroy();
@@ -85,9 +118,24 @@ public class LXServerPreferencesPlugin extends Plugin {
                 call.resolve();
             });
             authenticationDialog = dialog;
+            authenticationView = webView;
+            authenticationUrl = url;
             dialog.show();
             dialog.getWindow().setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
             webView.loadUrl(url);
+        });
+    }
+
+    @PluginMethod
+    public void finishAuthentication(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            if (authenticationDialog != null && candidate != null &&
+                candidate.equals(call.getString("id")) &&
+                authenticationUrl.equals(call.getString("url")) &&
+                ProxyReturn.matches(authenticationUrl, authenticationView.getUrl())) {
+                authenticationDialog.dismiss();
+            }
+            call.resolve();
         });
     }
 
@@ -114,10 +162,18 @@ public class LXServerPreferencesPlugin extends Plugin {
             call.reject("Die Server-Adresse ist zu lang.", "SERVER_URL_TOO_LONG");
             return;
         }
+        String previous = selectedServer(getContext());
         preferences(getContext()).edit()
             .putString(KEY_SERVER_URL, url)
             .apply();
+        if (!previous.equals(url)) {
+            ((LXApplication) getContext().getApplicationContext()).revokeAsync();
+        }
         call.resolve();
+    }
+
+    static String selectedServer(Context context) {
+        return preferences(context).getString(KEY_SERVER_URL, "");
     }
 
     private static SharedPreferences preferences(Context context) {

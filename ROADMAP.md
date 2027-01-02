@@ -12,6 +12,12 @@ possible household feature in the core app.
 - keep installation and safe updates predictable across Docker, Proxmox,
   Unraid and Umbrel.
 
+## Delivered in 1.23.0
+
+- The official APK supports self-hosted Firebase projects. LX reads the Android client settings from `data/google-services.json`. The private service account stays on the server (#46).
+- Android returns from Cosmos sign-in when the selected address and LX API are confirmed. Family sign-in stays separate (#42).
+- Android push configuration, device routes and delivery now have dedicated server modules. LX discards late registrations after a server change.
+
 ## Delivered in 1.22.x
 
 - Android proxy sign-in works with Cosmos (#42, confirmed by the reporter). LX profile sign-in remains separate.
@@ -23,9 +29,6 @@ possible household feature in the core app.
 The [earlier feedback list](https://github.com/laxxx-lab/lx-family-planner/blob/v1.22.2/ROADMAP.md) preserves the original reports for regression checks.
 
 ## Next
-
-- **Android push for self-hosters (#46):** evaluate runtime Firebase project configuration without rebuilding the official APK. Validate token lifecycle, server switching and isolated Firebase app instances before promising support.
-- **Cosmos proxy login polish (#42):** the reporter confirmed connectivity; investigate returning automatically to LX after successful proxy login without bypassing either authentication layer.
 
 - Improve overlapping events and durations in day and week views.
 - Extend file-server compatibility checks for generic WebDAV.

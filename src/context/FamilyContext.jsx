@@ -25,6 +25,7 @@ import {
   friendlyNativeDeviceName,
   nativeInstallationId,
   nativePushCapability,
+  nativePushScope,
   nativePushPermission,
   registerNativePush,
   unregisterNativePush,
@@ -1030,6 +1031,7 @@ export function FamilyProvider({ children }) {
     }
   }, [showToast]);
 
+  const pushGeneration = useRef(0);
   const refreshNativePushStatus = useCallback(async (
     { silent = false } = {}
   ) => {
@@ -1058,6 +1060,9 @@ export function FamilyProvider({ children }) {
       }));
       return null;
     }
+    const scope = nativePushScope(activeMemberIdState);
+    const generation = pushGeneration.current;
+    const current = () => scope.current() && generation === pushGeneration.current;
     try {
       let installationId = '';
       try {
@@ -1084,9 +1089,11 @@ export function FamilyProvider({ children }) {
               i18n.t('context:errors.androidPermissionReadFailed')
           }))
       ]);
+      if (!current()) return null;
       const permission = permissionResult.permission;
       const next = {
         ...data,
+        scope: { ...scope, current },
         permission,
         permissionError: permissionResult.error,
         serverConfigured: Boolean(data.server?.configured),
@@ -1107,6 +1114,7 @@ export function FamilyProvider({ children }) {
       }));
       return next;
     } catch (error) {
+      if (!current()) return null;
       setNativePush(previous => ({
         ...previous,
         loading: false,
@@ -1126,21 +1134,25 @@ export function FamilyProvider({ children }) {
   }, [activeMemberIdState, authStatus, showToast]);
 
   const saveNativePushDevice = useCallback(async (
-    token,
-    preferences
+    status, registration, preferences
   ) => {
+    if (!status.scope.current()) throw new Error(i18n.t('context:errors.appNotRegistered'));
     const data = await apiRequest('/api/native-push/devices', {
       method: 'POST',
       body: JSON.stringify({
         installationId: nativeInstallationId(),
-        token,
+        ...registration,
+        memberId: status.scope.memberId,
+        currentDeviceId: status.currentDeviceId || undefined,
         deviceName: friendlyNativeDeviceName(),
         appVersion: APP_VERSION,
         preferences
       })
     });
+    if (!status.scope.current()) return null;
     setNativePush(previous => ({
       ...previous,
+      activationError: '',
       currentDeviceId: data.device.id,
       devices: [
         data.device,
@@ -1159,16 +1171,15 @@ export function FamilyProvider({ children }) {
     }));
     try {
       const status = await withNativePushTimeout(
-        nativePush.serverConfigured
-          ? Promise.resolve(nativePush)
-          : refreshNativePushStatus(),
+        refreshNativePushStatus(),
         15_000,
         i18n.t('context:errors.pushCheckTimeout')
       );
       if (!status?.serverConfigured && !status?.server?.configured) {
         throw new Error(i18n.t('context:errors.fcmNotConfigured'));
       }
-      const token = await registerNativePush({
+      const registration = await registerNativePush({
+        status,
         requestPermission: true,
         onStage: activationStep => {
           setNativePush(previous => ({ ...previous, activationStep }));
@@ -1179,7 +1190,7 @@ export function FamilyProvider({ children }) {
         activationStep: 'save'
       }));
       const device = await withNativePushTimeout(
-        saveNativePushDevice(token, {
+        saveNativePushDevice(status, registration, {
           ...(status.defaults || nativePush.defaults || {}),
           ...preferences
         }),
@@ -1227,25 +1238,27 @@ export function FamilyProvider({ children }) {
   ]);
 
   const disableNativePush = useCallback(async () => {
+    pushGeneration.current++;
+    const scope = nativePushScope(activeMemberIdState);
     setNativePush(previous => ({ ...previous, busy: 'disable' }));
     try {
       const data = await apiRequest('/api/native-push/devices', {
         method: 'DELETE',
         body: JSON.stringify({
+          memberId: scope.memberId,
           installationId: nativeInstallationId()
         })
       });
-      if (data.unregisterApp) {
-        await unregisterNativePush();
-      }
       setNativePush(previous => ({
         ...previous,
         busy: '',
+        activationError: '',
         currentDeviceId: '',
         devices: previous.devices.filter(
           device => device.id !== previous.currentDeviceId
         )
       }));
+      if (data.unregisterApp && scope.current()) await unregisterNativePush();
       showToast(
         i18n.t('context:toasts.nativePushDisabled.title'),
         i18n.t('context:toasts.nativePushDisabled.message', {
@@ -1263,20 +1276,21 @@ export function FamilyProvider({ children }) {
       );
       return false;
     }
-  }, [activeMember?.name, showToast]);
+  }, [activeMember?.name, activeMemberIdState, showToast]);
 
   const updateNativePushPreferences = useCallback(async preferences => {
     setNativePush(previous => ({ ...previous, busy: 'save' }));
     try {
-      if (!nativePush.currentDeviceId) {
+      const status = await refreshNativePushStatus({ silent: true });
+      if (!status?.currentDeviceId) {
         throw new Error(i18n.t('context:errors.appNotRegistered'));
       }
-      const currentDevice = nativePush.devices.find(
-        device => device.id === nativePush.currentDeviceId
+      const currentDevice = status.devices.find(
+        device => device.id === status.currentDeviceId
       );
-      const token = await registerNativePush();
-      const device = await saveNativePushDevice(token, {
-        ...nativePush.defaults,
+      const registration = await registerNativePush({ status });
+      const device = await saveNativePushDevice(status, registration, {
+        ...status.defaults,
         ...(currentDevice?.preferences || {}),
         ...preferences
       });
@@ -1297,9 +1311,7 @@ export function FamilyProvider({ children }) {
       return null;
     }
   }, [
-    nativePush.currentDeviceId,
-    nativePush.defaults,
-    nativePush.devices,
+    refreshNativePushStatus,
     saveNativePushDevice,
     showToast
   ]);
@@ -1339,34 +1351,34 @@ export function FamilyProvider({ children }) {
     ) {
       return undefined;
     }
-    let cancelled = false;
+    let refreshing = false;
     const restoreNativePush = async () => {
+      if (refreshing) return;
+      refreshing = true;
       const status = await refreshNativePushStatus({ silent: true });
-      if (
-        cancelled ||
-        !status?.serverConfigured ||
-        status.permission !== 'granted' ||
-        !status.currentDeviceId
-      ) {
-        return;
-      }
       try {
-        const currentDevice = status.devices.find(
-          device => device.id === status.currentDeviceId
-        );
-        const token = await registerNativePush();
-        if (cancelled) return;
-        await saveNativePushDevice(
-          token,
-          currentDevice?.preferences || status.defaults
-        );
-      } catch {
-        // Die bestehende Einstellung bleibt erhalten; die UI zeigt den Status.
+        if (!status?.serverConfigured || status.permission !== 'granted' ||
+            !status.currentDeviceId || !status.scope.current()) return;
+        const registration = await registerNativePush({ status });
+        // Omitting preferences preserves changes made while FCM was refreshing.
+        await saveNativePushDevice(status, registration);
+      } catch (error) {
+        if (status?.scope.current()) {
+          setNativePush(previous => ({
+            ...previous,
+            activationError: error.message,
+            currentDeviceId: ''
+          }));
+        }
+      } finally {
+        refreshing = false;
       }
     };
     restoreNativePush();
+    window.addEventListener('lx-native-push-refresh', restoreNativePush);
     return () => {
-      cancelled = true;
+      pushGeneration.current++;
+      window.removeEventListener('lx-native-push-refresh', restoreNativePush);
     };
   }, [
     activeMemberIdState,

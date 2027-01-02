@@ -189,7 +189,7 @@
     "serverMissing": {
       "title": "Firebase 连接仍然缺失",
       "description": "LX 服务器还没有私有的 Firebase 服务密钥，因此目前无法触达安卓。",
-      "hint": "请仅将服务密钥存放在服务器的数据文件夹中，然后安装使用同一 Firebase 项目构建的 LX 应用。该密钥绝不应放入 Git 仓库。"
+      "hint": "将 google-services.json 和 firebase-service-account.json 放入服务器数据目录。重启 LX 并使用 1.23.0 或更高版本的官方 APK。"
     },
     "checking": {
       "title": "正在检查安卓连接",

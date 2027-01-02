@@ -30,9 +30,9 @@ test('the login screen keeps release notes out of the sign-in flow', () => {
   assert.deepEqual(
     notes.highlights.map(highlight => highlight.id),
     [
-      'bring-catalog',
-      'recipe-quantities',
-      'calendar-cleanup'
+      'android-push',
+      'proxy-login',
+      'server-switch'
     ]
   );
 });

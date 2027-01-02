@@ -1,7 +1,7 @@
 {
-    "versionName":  "1.22.3",
-    "versionCode":  67,
+    "versionName":  "1.23.0",
+    "versionCode":  68,
     "buildKind":  "release",
-    "builtAt":  "2027-01-01T19:59:34.6758012Z",
-    "sha256":  "391e57f02d98763fd3c1668a5b79b3af60aba351911eb6ccf47878c9e62d7825"
+    "builtAt":  "2027-01-01T20:44:02.8412948Z",
+    "sha256":  "dc0fccb722534bb6891b8a9246a38ff80fa99bafae075b50103f4bd63faf5a89"
 }

@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { GoogleAuth } from 'google-auth-library';
+import { loadAndroidOptions } from './firebaseAndroid.js';
 import { PRODUCT_NAME } from '../shared/brand.js';
 
 const FCM_SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
@@ -72,8 +73,14 @@ export function firebasePushConfig({ refresh = false } = {}) {
     credentials?.private_key
   );
 
+  const android = configured ? loadAndroidOptions(projectId) : {};
+  if (android.androidConfig && credentials.project_id !== projectId) {
+    delete android.androidConfig;
+    android.reason = 'invalid-android-config';
+  }
   cachedConfig = {
-    configured,
+    ...android,
+    configured: configured && !android.reason,
     projectId,
     source: serviceAccount?.source || 'missing',
     credentials
@@ -82,16 +89,18 @@ export function firebasePushConfig({ refresh = false } = {}) {
   return cachedConfig;
 }
 
-export function publicFirebasePushStatus() {
+export function publicFirebasePushStatus({ includeAndroid = false } = {}) {
   const config = firebasePushConfig();
   return {
     configured: config.configured,
     projectId: config.configured ? config.projectId : '',
-    reason: config.configured
+    ...(includeAndroid && config.configured && config.androidConfig
+      ? { androidConfig: config.androidConfig } : {}),
+    reason: config.reason || (config.configured
       ? ''
       : config.source === 'invalid-file'
         ? 'invalid-service-account'
-        : 'missing-service-account'
+        : 'missing-service-account')
   };
 }
 

@@ -139,7 +139,7 @@
     "permissionCheckTimeout": "Android reageert niet op de toestemmingscontrole. Sluit LX volledig en open de app opnieuw.",
     "diagnoseTimeout": "Android kon de status van Google Play-services niet controleren.",
     "firebaseNotReady": "Firebase is niet klaar in de Android-app: {{error}}",
-    "firebaseNotConfigured": "Firebase is niet ingesteld in de Android-app.",
+    "firebaseNotConfigured": "Controleer of beide Firebase-bestanden bij hetzelfde project en de Android-app com.lxfamily.planner horen.",
     "playServicesUnavailable": "Google Play-services is niet klaar op dit apparaat: {{status}}. Werk Google Play-services bij en probeer het opnieuw.",
     "playServicesUnknownStatus": "onbekende status",
     "tokenTimeout": "Firebase leverde geen apparaatssleutel. Google Play-services is beschikbaar; controleer VPN, firewall en privé-DNS op de telefoon.",

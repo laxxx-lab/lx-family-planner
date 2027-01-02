@@ -16,7 +16,7 @@
 <p align="center">
   <a href="https://quickrun.org/run?repo=laxxx-lab%2Flx-family-planner"><img alt="Dieses Repository mit QuickRun starten" src="https://quickrun.org/badge.svg"></a>
   <a href="https://github.com/laxxx-lab/lx-family-planner/actions/workflows/ci.yml"><img alt="Qualitätsprüfung" src="https://github.com/laxxx-lab/lx-family-planner/actions/workflows/ci.yml/badge.svg"></a>
-  <img alt="Aktuelles Release 1.22.3" src="https://img.shields.io/badge/Release-1.22.3-17483F">
+  <img alt="Aktuelles Release 1.23.0" src="https://img.shields.io/badge/Release-1.23.0-17483F">
   <img alt="Node.js 22+" src="https://img.shields.io/badge/Node.js-22%2B-43853D?logo=nodedotjs&logoColor=white">
   <img alt="Docker" src="https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white">
   <img alt="Android" src="https://img.shields.io/badge/Android-7%2B-3DDC84?logo=android&logoColor=white">
@@ -934,6 +934,24 @@ Bei einem Aufruf über `localhost` wird bewusst kein QR-Code angezeigt, weil
 Heimnetz-IP des Servers verwenden oder `PUBLIC_APP_URL` in `.env` auf die
 öffentliche HTTPS-Adresse setzen.
 
+Für Android-Push mit deinem eigenen Firebase-Projekt genügt ab 1.23.0 die
+offizielle APK. Folge der [Einrichtung auf dem Server](#native-android-app-benachrichtigungen).
+Bei einer früher selbst signierten App ist einmalig eine Neuinstallation nötig,
+falls der Schlüssel abweicht. Vorher ausstehende Änderungen synchronisieren
+und Serveradresse sowie Anmeldedaten bereithalten.
+
+Bei vorgeschalteter Cosmos-Anmeldung kehrt die App automatisch zurück, wenn
+die gewählte LX-Adresse und die Antworten der Status- und Sitzungsabfragen
+übereinstimmen. **Zurück zu LX** bleibt verfügbar. Die Anmeldung der Familie
+und die Profilauswahl erfolgen weiterhin in LX.
+
+#### Optionaler eigener Build
+
+Die Build-Skripte erwarten weiterhin eine lokale `android/app/google-services.json`
+für den Paketnamen `com.lxfamily.planner`. Sie liefert die Konfiguration für
+bestehende Server ohne eigene Android-Datei. Der private Dienstschlüssel
+gehört ausschließlich auf den Server.
+
 Für einen neuen App-Build genügt unter Windows:
 
 ```powershell
@@ -952,30 +970,6 @@ Danach baut derselbe Projektordner eine signierte APK mit:
 ```bash
 npm run build:apk:linux
 ```
-
-Damit die APK echte Android-Benachrichtigungen empfangen kann, muss vorher
-einmal Firebase Cloud Messaging eingerichtet werden:
-
-1. In der [Firebase Console](https://console.firebase.google.com/) ein Projekt
-   anlegen.
-2. Im Projekt eine Android-App mit dem Paketnamen
-   `com.lxfamily.planner` registrieren.
-3. Die heruntergeladene `google-services.json` unter
-   `android/app/google-services.json` ablegen.
-4. Unter **Projekteinstellungen → Dienstkonten** einen privaten
-   Dienstkontoschlüssel erzeugen und als
-   `data/firebase-service-account.json` auf dem LX-Server ablegen.
-5. Den Server neu starten und danach `npm run build:apk` ausführen.
-
-Beide Dateien müssen aus demselben Firebase-Projekt stammen. Das Build-Skript
-bricht bewusst ab, wenn die Android-Datei fehlt oder den falschen Paketnamen
-enthält; dadurch wird keine scheinbar fertige APK ohne funktionierenden
-Android-Push verteilt.
-
-`firebase-service-account.json` ist geheim und bleibt ausschließlich im
-persistenten `data/`-Ordner. `google-services.json` enthält nur die
-App-Projektzuordnung, bleibt in diesem Projekt aber ebenfalls lokal. Beide
-Pfade stehen in `.gitignore`.
 
 Das fertige Paket liegt anschließend als `LX-Family-Planner.apk` im
 Projektordner. Beim ersten Durchlauf erzeugt das Skript automatisch einen
@@ -1031,18 +1025,33 @@ Belohnungen, Taschengeld, Schule, Abstimmungen, Missionen und Familiennetz.
 Familienruhe und die private Sperrbildschirm-Vorschau gelten ebenfalls. Beim
 Antippen öffnet die App direkt die passende Ansicht.
 
-Für Docker ist keine zusätzliche Freigabe nötig: `./data` ist bereits als
-persistentes Volume eingebunden. Nach dem Ablegen von
-`data/firebase-service-account.json` genügt:
+#### Eigenes Firebase-Projekt einrichten
 
-```bash
-docker compose up -d --build family-planner
-```
+1. Server und offizielle Android-App auf 1.23.0 oder neuer aktualisieren.
+2. In der [Firebase Console](https://console.firebase.google.com/) eine Android-App
+   mit dem Paketnamen `com.lxfamily.planner` registrieren und die Firebase Cloud
+   Messaging API (HTTP v1) aktivieren.
+3. Die Android-Konfiguration als `data/google-services.json` und den privaten
+   Dienstkontoschlüssel als `data/firebase-service-account.json` auf dem
+   LX-Server ablegen. Beide Dateien müssen aus demselben Projekt stammen.
+   Bei Docker ist `./data` bereits als `/app/data` eingebunden.
+4. Den Server neu starten, etwa mit `docker compose restart family-planner`.
+   In der App das Profil öffnen, Benachrichtigungen aktivieren und mit einer
+   Testnachricht prüfen.
 
-Ohne Docker wird derselbe Standardpfad verwendet. Alternativ kann
-`FIREBASE_SERVICE_ACCOUNT_FILE` in `.env` auf einen anderen lokalen Pfad
-zeigen. Der private Schlüssel wird nie an die Android-App oder einen Browser
-ausgeliefert.
+Für andere Pfade gibt es `FIREBASE_ANDROID_CONFIG_FILE` und
+`FIREBASE_SERVICE_ACCOUNT_FILE`. Die Dateien müssen im Serverprozess lesbar sein.
+Niemals in Git, öffentliche Download-Ordner oder die APK kopieren.
+Angemeldete Profile erhalten aus der Android-Datei nur Projekt-ID, App-ID,
+Sender-ID und den [Firebase-API-Schlüssel](https://firebase.google.com/docs/projects/api-keys).
+Bei einer unpassenden oder ungültigen Android-Datei bleibt die Registrierung
+gesperrt. Ohne Android-Datei funktioniert das in der APK enthaltene Projekt
+weiter, sofern die Projekt-ID des Servers übereinstimmt.
+
+Beim Serverwechsel meldet die App den alten Geräteschlüssel ab. Bei fehlender
+Verbindung versucht sie das beim nächsten Start oder vor der nächsten
+Registrierung erneut. Nach einem Projektwechsel die App öffnen und im Profil
+den Empfang prüfen.
 
 Voraussetzung auf dem Handy sind Google Play-Dienste. Wenn eine App in Android
 manuell **Beenden erzwingen** gesetzt wird, stellt Android Benachrichtigungen
@@ -1174,6 +1183,7 @@ Die Vorlage liegt in `.env.example`.
 | `DATABASE_FILE` | abweichender Pfad zur SQLite-Datenbank |
 | `LEGACY_DATABASE_FILE` | optionaler JSON-Altbestand für die erste Migration |
 | `EVENT_REMINDER_INTERVAL_SECONDS` | Prüfintervall für fällige Terminerinnerungen |
+| `FIREBASE_ANDROID_CONFIG_FILE` | optionaler Pfad zur Android-Konfiguration, Standard `data/google-services.json` |
 | `FIREBASE_SERVICE_ACCOUNT_FILE` | optionaler Pfad zum privaten FCM-Dienstschlüssel; Standard `data/firebase-service-account.json` |
 | `FIREBASE_PROJECT_ID` | optional; Firebase-Projektkennung, normalerweise aus dem Dienstschlüssel gelesen |
 | `NEXTCLOUD_SYNC_INTERVAL_MINUTES` | regelmäßiger DAV-Abgleich, Standard `15` |

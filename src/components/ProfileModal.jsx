@@ -595,7 +595,14 @@ export default function ProfileModal() {
               )}
               {isNative && !push.serverConfigured && (
                 <p className="profile-notification-note warning">
-                  {t('notifications.serverNotConfigured')}
+                  {push.serverReason === 'invalid-android-config'
+                    ? t('notifications:nativePush.firebaseNotConfigured')
+                    : t('notifications.serverNotConfigured')}
+                </p>
+              )}
+              {isNative && push.serverConfigured && push.activationError && (
+                <p className="profile-notification-note warning">
+                  {push.activationError}
                 </p>
               )}
               {push.permission === 'denied' && (
